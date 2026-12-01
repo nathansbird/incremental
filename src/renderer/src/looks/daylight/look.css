@@ -1,1 +1,584 @@
-/* scoped to :root[data-look='daylight'] */
+/* Daylight. Everything is scoped to :root[data-look='daylight'].
+   --ink is an rgb triplet: light at dawn, dusk and night; dark under a bright sky.
+   The sky itself is drawn in Backdrop.tsx; this file flips the UI with it. */
+
+:root[data-look='daylight'] {
+  --serif: 'Instrument Serif', 'Iowan Old Style', Georgia, serif;
+  --ink: 250 244 236;
+  --paper: 10 12 28;
+  --bg: #0a0d19;
+  --fg: rgb(var(--ink));
+  --fg-2: rgb(var(--ink) / 0.82);
+  --muted: rgb(var(--ink) / 0.62);
+  --faint: rgb(var(--ink) / 0.42);
+  --line: rgb(var(--ink) / 0.14);
+  --line-2: rgb(var(--ink) / 0.26);
+  --glass: rgb(var(--paper) / 0.28);
+  --card: rgb(var(--paper) / 0.34);
+  --card-edge: rgb(var(--ink) / 0.14);
+  --card-shadow: 0 30px 80px -40px rgb(0 0 0 / 0.7);
+  --accent: color-mix(in srgb, var(--project) 70%, #ffd9a8);
+  --up: #8cf0b9;
+  --down: #ff9aa5;
+  --spectrum: linear-gradient(90deg, #ffb37a, #ffd9a0, #fff3dd, #ffd9a0, #ffb37a);
+  color-scheme: dark;
+}
+
+/* a bright sky: dark ink, milk-glass surfaces */
+:root[data-look='daylight'][data-phase='plan'],
+:root[data-look='daylight'][data-phase='brief'],
+:root[data-look='daylight'][data-phase='today'] {
+  --ink: 22 24 38;
+  --paper: 255 255 255;
+  --bg: #a8cdf2;
+  --fg-2: rgb(var(--ink) / 0.84);
+  --muted: rgb(var(--ink) / 0.66);
+  --faint: rgb(var(--ink) / 0.5);
+  --line: rgb(var(--ink) / 0.13);
+  --line-2: rgb(var(--ink) / 0.26);
+  --glass: rgb(var(--paper) / 0.3);
+  --card: rgb(var(--paper) / 0.42);
+  --card-edge: rgb(255 255 255 / 0.7);
+  --card-shadow: 0 30px 70px -36px rgb(30 60 110 / 0.45), 0 2px 6px -2px rgb(30 60 110 / 0.12);
+  --accent: color-mix(in srgb, var(--project) 80%, #16182a);
+  --up: #0b7d4c;
+  --down: #c22f47;
+  --spectrum: linear-gradient(90deg, #16182a, #3c4466, #16182a);
+  color-scheme: light;
+}
+
+:root[data-look='daylight'] body,
+:root[data-look='daylight'] #root {
+  background: var(--bg);
+  transition: background 1.2s var(--ease);
+}
+
+:root[data-look='daylight'] .dl-sky {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+:root[data-look='daylight'] .dl-aurora {
+  position: absolute;
+  inset: 0;
+  mix-blend-mode: screen;
+  transition: opacity 2.4s var(--ease);
+}
+
+:root[data-look='daylight'] ::selection {
+  background: rgb(var(--ink) / 0.2);
+}
+
+:root[data-look='daylight'] :focus-visible {
+  outline-color: rgb(var(--ink) / 0.55);
+}
+
+:root[data-look='daylight'] ::placeholder,
+:root[data-look='daylight'] .journal textarea::placeholder {
+  color: rgb(var(--ink) / 0.36);
+}
+
+/* ───────── type ───────── */
+
+:root[data-look='daylight'] .dl-headline {
+  margin: 0;
+  font: inherit;
+}
+
+:root[data-look='daylight'] .display {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(64px, 8.6vw, 128px);
+  letter-spacing: -0.028em;
+  line-height: 0.92;
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  color: var(--fg);
+  padding-bottom: 0.08em;
+  text-shadow: 0 1px 40px rgb(var(--paper) / 0.25);
+}
+
+:root[data-look='daylight'] .hero .display {
+  justify-content: center;
+}
+
+:root[data-look='daylight'] .title {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 40px;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+
+:root[data-look='daylight'] .thesis {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 27px;
+  line-height: 1.3;
+  letter-spacing: -0.005em;
+  font-weight: 400;
+  color: var(--fg-2);
+  max-width: 32ch;
+}
+
+:root[data-look='daylight'] .lede {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 24px;
+  line-height: 1.35;
+}
+
+:root[data-look='daylight'] .label {
+  color: var(--muted);
+  letter-spacing: 0.2em;
+  font-size: 10.5px;
+}
+
+:root[data-look='daylight'] .wordmark {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 20px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--fg-2);
+}
+
+:root[data-look='daylight'] .chrome-links button {
+  color: var(--muted);
+}
+
+:root[data-look='daylight'] .chrome-links button:hover,
+:root[data-look='daylight'] .chrome-links button.on {
+  color: var(--fg);
+}
+
+/* ───────── buttons ───────── */
+
+:root[data-look='daylight'] .btn {
+  height: 46px;
+  padding: 0 24px;
+}
+
+:root[data-look='daylight'] .btn-primary {
+  background: rgb(var(--ink));
+  color: rgb(var(--paper));
+  box-shadow: 0 14px 40px -14px rgb(var(--ink) / 0.55);
+}
+
+:root[data-look='daylight'] .btn-primary:hover:not(:disabled) {
+  box-shadow:
+    0 0 0 5px rgb(var(--ink) / 0.14),
+    0 18px 50px -12px rgb(var(--ink) / 0.6);
+}
+
+:root[data-look='daylight'] .btn-primary:disabled {
+  background: rgb(var(--ink) / 0.1);
+  color: rgb(var(--ink) / 0.42);
+  box-shadow: inset 0 0 0 1px rgb(var(--ink) / 0.1);
+}
+
+:root[data-look='daylight'] .btn-ghost {
+  border-color: var(--line-2);
+  background: var(--glass);
+  backdrop-filter: blur(16px) saturate(1.3);
+}
+
+:root[data-look='daylight'] .btn-ghost:hover:not(:disabled) {
+  border-color: rgb(var(--ink) / 0.5);
+  background: rgb(var(--ink) / 0.07);
+}
+
+:root[data-look='daylight'] .icon-btn:hover,
+:root[data-look='daylight'] .pips-btn:hover {
+  background: rgb(var(--ink) / 0.08);
+}
+
+/* ───────── small parts ───────── */
+
+:root[data-look='daylight'] .logo {
+  background: rgb(var(--paper) / 0.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow:
+    inset 0 0 0 1px rgb(var(--ink) / 0.16),
+    inset 0 1px 0 rgb(255 255 255 / 0.25),
+    0 18px 60px -16px var(--c);
+}
+
+:root[data-look='daylight'] .logo span {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 1.15em;
+  letter-spacing: -0.02em;
+}
+
+:root[data-look='daylight'] .step {
+  background: rgb(var(--ink) / 0.16);
+}
+
+:root[data-look='daylight'] .scale:focus-visible {
+  outline-color: rgb(var(--ink) / 0.35);
+}
+
+:root[data-look='daylight'] .seg::after {
+  background: rgb(var(--ink) / 0.14);
+}
+
+:root[data-look='daylight'] .seg.on::after {
+  background: var(--c);
+  box-shadow: 0 4px 18px -4px var(--c);
+}
+
+:root[data-look='daylight'] .pips i {
+  background: rgb(var(--ink) / 0.16);
+}
+
+:root[data-look='daylight'] .pips i.on {
+  background: var(--c);
+}
+
+/* ───────── journal ───────── */
+
+:root[data-look='daylight'] .journal textarea {
+  font-family: var(--serif);
+  font-size: 25px;
+  line-height: 1.5;
+  letter-spacing: 0;
+  caret-color: var(--accent);
+}
+
+:root[data-look='daylight'] .review .journal textarea {
+  font-size: 22px;
+}
+
+:root[data-look='daylight'] .journal-fill,
+:root[data-look='daylight'] .dwell-fill {
+  background: rgb(var(--ink) / 0.8);
+}
+
+:root[data-look='daylight'] .journal.done .journal-fill {
+  background: var(--spectrum);
+  background-size: 200% 100%;
+  box-shadow: 0 0 14px rgb(var(--ink) / 0.35);
+}
+
+:root[data-look='daylight'] .read-block p {
+  font-family: var(--serif);
+  font-size: 22px;
+  line-height: 1.5;
+  color: var(--fg-2);
+}
+
+:root[data-look='daylight'] .read-tag {
+  padding-top: 9px;
+  color: var(--muted);
+}
+
+:root[data-look='daylight'] .note,
+:root[data-look='daylight'] .morning {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 19px;
+  line-height: 1.5;
+  color: var(--fg-2);
+}
+
+/* ───────── center ───────── */
+
+:root[data-look='daylight'] .choice-opt {
+  height: 104px;
+  border-radius: 26px;
+  font-family: var(--serif);
+  font-size: 30px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  background: var(--card);
+  border-color: var(--card-edge);
+  backdrop-filter: blur(22px) saturate(1.3);
+  box-shadow: var(--card-shadow);
+}
+
+:root[data-look='daylight'] .choice-opt.on {
+  color: var(--fg);
+  border-color: var(--c);
+  background: color-mix(in srgb, var(--c) 26%, rgb(var(--paper) / 0.3));
+  box-shadow:
+    0 0 0 1px var(--c),
+    0 24px 70px -20px var(--c);
+}
+
+:root[data-look='daylight'] .choice-opt.on.off {
+  border-color: rgb(var(--ink) / 0.5);
+  background: rgb(var(--ink) / 0.1);
+  box-shadow: none;
+}
+
+/* ───────── forms ───────── */
+
+:root[data-look='daylight'] .name-input:focus,
+:root[data-look='daylight'] .thesis-input:focus,
+:root[data-look='daylight'] .field:focus,
+:root[data-look='daylight'] .composer input:focus,
+:root[data-look='daylight'] .inline-add:focus {
+  border-color: rgb(var(--ink) / 0.6);
+}
+
+:root[data-look='daylight'] .name-input {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 36px;
+  letter-spacing: -0.02em;
+}
+
+:root[data-look='daylight'] .composer input {
+  font-family: var(--serif);
+  font-size: 30px;
+  letter-spacing: -0.01em;
+}
+
+:root[data-look='daylight'] .project-form {
+  background: var(--card);
+  border-color: var(--card-edge);
+  box-shadow: var(--card-shadow);
+  backdrop-filter: blur(24px) saturate(1.3);
+}
+
+:root[data-look='daylight'] .logo-drop:hover,
+:root[data-look='daylight'] .pool-item:hover {
+  border-color: rgb(var(--ink) / 0.5);
+}
+
+:root[data-look='daylight'] .project-row-name {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 24px;
+  letter-spacing: -0.01em;
+}
+
+/* ───────── plan ───────── */
+
+:root[data-look='daylight'] .plan-load .big,
+:root[data-look='daylight'] .today-progress .big,
+:root[data-look='daylight'] .donut-num,
+:root[data-look='daylight'] .stat,
+:root[data-look='daylight'] .index-val {
+  font-family: var(--serif);
+  letter-spacing: -0.02em;
+  font-variant-numeric: lining-nums;
+}
+
+:root[data-look='daylight'] .plan-load .big {
+  font-size: 56px;
+  line-height: 1;
+}
+
+:root[data-look='daylight'] .task-title {
+  font-size: 17px;
+}
+
+:root[data-look='daylight'] .pool-item {
+  background: var(--glass);
+  backdrop-filter: blur(14px);
+}
+
+/* ───────── brief ───────── */
+
+:root[data-look='daylight'] .verdict {
+  font-size: clamp(96px, 12vw, 190px);
+  font-style: italic;
+  letter-spacing: -0.035em;
+  margin-top: 4px;
+}
+
+:root[data-look='daylight'] .donut-num {
+  font-size: 96px;
+  line-height: 0.9;
+}
+
+:root[data-look='daylight'] .donut circle {
+  stroke: rgb(var(--ink) / 0.09);
+}
+
+:root[data-look='daylight'] .donut svg {
+  filter: drop-shadow(0 24px 40px rgb(30 60 110 / 0.28));
+}
+
+:root[data-look='daylight'] .stat {
+  font-size: 44px;
+  line-height: 1;
+}
+
+:root[data-look='daylight'] .legend-name {
+  font-size: 17px;
+}
+
+:root[data-look='daylight'] .legend-meta {
+  color: var(--muted);
+}
+
+:root[data-look='daylight'] .swatch {
+  border-radius: 50%;
+}
+
+/* ───────── today ───────── */
+
+:root[data-look='daylight'] .today-progress .big {
+  font-size: 104px;
+  line-height: 0.86;
+}
+
+:root[data-look='daylight'] .today-progress .of {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 34px;
+  color: var(--muted);
+}
+
+:root[data-look='daylight'] .bar {
+  height: 3px;
+  background: rgb(var(--ink) / 0.14);
+}
+
+:root[data-look='daylight'] .today-card {
+  background: var(--card);
+  border-color: var(--card-edge);
+  border-radius: 26px;
+  padding: 22px 22px 12px;
+  backdrop-filter: blur(28px) saturate(1.5);
+  box-shadow: var(--card-shadow), inset 0 1px 0 rgb(255 255 255 / 0.5);
+}
+
+:root[data-look='daylight'] .today-card-name {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 23px;
+  letter-spacing: -0.01em;
+}
+
+:root[data-look='daylight'] .checks li,
+:root[data-look='daylight'] .review-tasks li {
+  border-bottom-color: rgb(var(--ink) / 0.09);
+}
+
+:root[data-look='daylight'] .check {
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px rgb(var(--ink) / 0.4);
+}
+
+:root[data-look='daylight'] li.done .check {
+  background: var(--c);
+  box-shadow:
+    inset 0 0 0 1.5px var(--c),
+    0 6px 16px -4px var(--c);
+}
+
+:root[data-look='daylight'] .check path {
+  stroke: #fff;
+}
+
+:root[data-look='daylight'] .check-title {
+  font-size: 15px;
+}
+
+:root[data-look='daylight'] li.done .check-title {
+  color: var(--faint);
+  text-decoration-color: rgb(var(--ink) / 0.3);
+}
+
+:root[data-look='daylight'] .resting {
+  opacity: 0.75;
+}
+
+/* ───────── review ───────── */
+
+:root[data-look='daylight'] .fate {
+  background: var(--glass);
+}
+
+:root[data-look='daylight'] .fate button {
+  color: var(--muted);
+}
+
+:root[data-look='daylight'] .fate button.on {
+  background: rgb(var(--ink) / 0.9);
+  color: rgb(var(--paper));
+}
+
+/* ───────── reveal ───────── */
+
+:root[data-look='daylight'] .delta {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(130px, 18vw, 260px);
+  letter-spacing: -0.045em;
+  line-height: 0.82;
+  font-variant-numeric: lining-nums;
+  background: linear-gradient(180deg, #ffffff 20%, #b9ffe0 60%, #8fd0ff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: none;
+  filter: drop-shadow(0 0 60px rgb(120 255 200 / 0.28));
+  padding-bottom: 0.08em;
+}
+
+:root[data-look='daylight'] .delta.down {
+  background: linear-gradient(180deg, #ffffff 25%, #ffb1b9 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: drop-shadow(0 0 60px rgb(255 120 140 / 0.22));
+}
+
+:root[data-look='daylight'] .index-val {
+  font-size: 46px;
+  line-height: 1;
+}
+
+:root[data-look='daylight'] .verdict-text p {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 22px;
+  line-height: 1.4;
+  color: var(--fg-2);
+}
+
+/* ───────── charts ───────── */
+
+:root[data-look='daylight'] .grid {
+  stroke: rgb(var(--ink) / 0.08);
+}
+
+:root[data-look='daylight'] .grid.base {
+  stroke: rgb(var(--ink) / 0.32);
+}
+
+:root[data-look='daylight'] .axis {
+  fill: rgb(var(--ink) / 0.5);
+}
+
+:root[data-look='daylight'] .crosshair {
+  stroke: rgb(var(--ink) / 0.3);
+}
+
+:root[data-look='daylight'] .tip {
+  background: rgb(var(--paper) / 0.86);
+  border-color: var(--line-2);
+}
+
+:root[data-look='daylight'] .history .display.mono {
+  font-family: var(--serif);
+  letter-spacing: -0.03em;
+}
+
+/* ───────── harness pill stays readable on a bright sky ───────── */
+
+:root[data-look='daylight'] .dl-grain {
+  mix-blend-mode: overlay;
+}
+
+:root[data-look='daylight'] .bar-fill {
+  background: linear-gradient(90deg, rgb(var(--ink) / 0.55), rgb(var(--ink))) !important;
+  animation: none;
+}
