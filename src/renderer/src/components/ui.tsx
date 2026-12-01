@@ -1,6 +1,7 @@
 import { animate, motion, useMotionValue, useTransform } from 'framer-motion'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { Project } from '../../../shared/types'
+import { Headline } from '../daylight/Backdrop'
 import { slotColor } from '../lib/palette'
 import { wordCount } from '../lib/text'
 
@@ -256,4 +257,9 @@ export function Screen({ children, className = '' }: { children: ReactNode; clas
       {children}
     </motion.main>
   )
+}
+
+/** Screen headline: words sharpen into focus one at a time. */
+export function Display({ children, className = '' }: { children: string; className?: string }) {
+  return <Headline text={children} className={`display ${className}`.trim()} />
 }

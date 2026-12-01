@@ -81,15 +81,6 @@ textarea {
 
 /* ───────── shell ───────── */
 
-.prism {
-  position: fixed;
-  inset: 0;
-  width: 100vw;
-  height: 100vh;
-  z-index: 0;
-  pointer-events: none;
-}
-
 .chrome {
   position: fixed;
   top: 0;
@@ -1471,7 +1462,7 @@ li.done .check-title {
   }
 }
 
-/* ───────── looks harness ───────── */
+/* ───────── sky ───────── */
 
 .backdrop {
   position: fixed;
@@ -1479,35 +1470,4 @@ li.done .check-title {
   z-index: 0;
   pointer-events: none;
   overflow: hidden;
-}
-
-.look-switch {
-  position: fixed;
-  left: 20px;
-  bottom: 18px;
-  z-index: 40;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 30px;
-  padding: 0 12px;
-  border-radius: 999px;
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.6);
-  background: rgba(10, 10, 12, 0.6);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  backdrop-filter: blur(14px);
-  opacity: 0.55;
-  transition: opacity 0.3s;
-}
-
-.look-switch:hover {
-  opacity: 1;
-}
-
-.look-switch b {
-  font-weight: 500;
-  color: #fff;
 }

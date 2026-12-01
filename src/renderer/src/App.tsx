@@ -5,7 +5,7 @@ import { dateKey } from './lib/date'
 import { slotColor } from './lib/palette'
 import { setScene, type Scene } from './lib/scene'
 import { DataProvider, activeProjects, load, newDay, pendingDay, projectById, sweepAbandoned, useStore, workingOrder } from './lib/store'
-import { LookProvider } from './looks'
+import Backdrop from './daylight/Backdrop'
 import { Brief } from './screens/Brief'
 import { Center } from './screens/Center'
 import { Closed, Gate, History, Settings } from './screens/Misc'
@@ -133,9 +133,10 @@ const Keyed = ({ children }: { children: ReactElement }) => children
 export function App() {
   return (
     <DataProvider>
-      <LookProvider>
-        <Router />
-      </LookProvider>
+      <div className="backdrop" aria-hidden>
+        <Backdrop />
+      </div>
+      <Router />
     </DataProvider>
   )
 }

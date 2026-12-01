@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 
 /**
  * What the room should feel like right now. The router publishes where the
@@ -38,3 +38,8 @@ export const getScene = (): Scene => scene
 const subscribe = (f: () => void) => (subs.add(f), () => void subs.delete(f))
 
 export const useScene = (): Scene => useSyncExternalStore(subscribe, getScene)
+
+/** A screen's say in how bright the sky is: ~0.3 while writing, ~0.6 at rest, above 1 for a burst. */
+export function useEnergy(energy: number) {
+  useEffect(() => setScene({ energy }), [energy])
+}

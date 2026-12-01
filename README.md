@@ -38,5 +38,5 @@ Everything lives in one JSON file, `~/Library/Application Support/Collide OS/col
 src/main       Electron main: window, persistence, key storage, Claude scorer
 src/preload    contextBridge → window.collide
 src/shared     data model, local scorer, index math
-src/renderer   React UI; components/Prism.tsx is the WebGL background
+src/renderer   React UI; daylight/ is the sky (WebGL backdrop + theme), bits/ holds vendored React Bits components
 ```

@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { useState } from 'react'
-import { usePrism } from '../components/Prism'
+import { useEnergy } from '../lib/scene'
 import { Button, Label, Logo, Pips, Rise, Screen, ease } from '../components/ui'
 import { longDate } from '../lib/date'
 import { SPECTRUM, slotColor } from '../lib/palette'
@@ -19,7 +19,7 @@ export function Today({ date }: { date: string }) {
   const [adding, setAdding] = useState<string | null>(null)
   const [draft, setDraft] = useState('')
 
-  usePrism({ intensity: 0.2 + progress * 0.35, x: 0.5, y: 0.0, spread: 0.3 + progress * 0.5, angle: 0 })
+  useEnergy(0.2 + progress * 0.35)
 
   const toggle = (tid: string) =>
     update((d) => {

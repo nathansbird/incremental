@@ -3,9 +3,8 @@ import { indexSeries } from '../../../shared/score'
 import type { KeyStatus } from '../../../shared/types'
 import { DEFAULT_MODEL } from '../../../shared/types'
 import { IndexChart } from '../components/charts'
-import { usePrism } from '../components/Prism'
-import { Display } from '../looks'
-import { Button, Label, Rise, Screen } from '../components/ui'
+import { useEnergy } from '../lib/scene'
+import { Button, Display, Label, Rise, Screen } from '../components/ui'
 import { bridge } from '../lib/bridge'
 import { longDate, relativeLabel, shortDate, weekday } from '../lib/date'
 import { moveToBacklog, useStore } from '../lib/store'
@@ -18,7 +17,7 @@ export function Closed({ date }: { date: string }) {
   const day = data.days[date]
   const series = indexSeries(data.days)
   const value = series.length ? series[series.length - 1].value : 1
-  usePrism({ intensity: 0.42, x: 0.5, y: 0.12, spread: 0.7, angle: 0 })
+  useEnergy(0.42)
   const tomorrow = new Date()
   tomorrow.setDate(tomorrow.getDate() + 1)
   return (
@@ -49,7 +48,7 @@ export function Closed({ date }: { date: string }) {
 /** A previous day was planned but never reviewed. */
 export function Gate({ date, today }: { date: string; today: string }) {
   const { update } = useStore()
-  usePrism({ intensity: 0.4, x: 0.5, y: 0.06, spread: 0.4, angle: 0 })
+  useEnergy(0.4)
   return (
     <Screen className="gate">
       <div className="col narrow center-text">
@@ -85,7 +84,7 @@ export function History({ onDone }: { onDone: () => void }) {
   const value = series.length ? series[series.length - 1].value : 1
   const proj = projection(series)
   const perfect = series.filter((p) => p.delta >= 0.95).length
-  usePrism({ intensity: 0.6, x: 0.5, y: 0.1, spread: 0.9, angle: 0 })
+  useEnergy(0.6)
   return (
     <Screen className="history">
       <div className="col wide">
@@ -136,7 +135,7 @@ export function Settings({ onDone }: { onDone: () => void }) {
   const [status, setStatus] = useState<KeyStatus | null>(null)
   const [key, setKey] = useState('')
   const [where, setWhere] = useState('')
-  usePrism({ intensity: 0.3, x: 0.5, y: 0.04, spread: 0.4, angle: 0 })
+  useEnergy(0.3)
 
   useEffect(() => {
     bridge.keyStatus().then(setStatus)

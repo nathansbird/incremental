@@ -1,9 +1,8 @@
 import { useState } from 'react'
 import type { Data, Day } from '../../../shared/types'
 import { Donut, type Slice } from '../components/charts'
-import { usePrism } from '../components/Prism'
-import { Display } from '../looks'
-import { Button, Label, Rise, Roll, Screen, useSubmitKey } from '../components/ui'
+import { useEnergy } from '../lib/scene'
+import { Button, Display, Label, Rise, Roll, Screen, useSubmitKey } from '../components/ui'
 import { slotColor } from '../lib/palette'
 import { load, projectById, tasksFor, useStore, workingOrder } from '../lib/store'
 
@@ -45,7 +44,7 @@ export function Brief({ date }: { date: string }) {
   const avg = day.tasks.length ? total / day.tasks.length : 0
   const [active, setActive] = useState<string | null>(null)
 
-  usePrism({ intensity: 0.75, x: 0.5, y: 0.08, spread: 0.85, angle: 0 })
+  useEnergy(0.75)
 
   const begin = () => update((d) => void (d.days[date].phase = 'today'))
   useSubmitKey(begin, true)

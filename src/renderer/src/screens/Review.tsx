@@ -1,8 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { MIN_NIGHT_WORDS, type Ratings } from '../../../shared/types'
-import { usePrism } from '../components/Prism'
-import { Display } from '../looks'
-import { Button, Journal, Label, Logo, Pips, Scale, Screen, Steps, ease, useSubmitKey } from '../components/ui'
+import { useEnergy } from '../lib/scene'
+import { Button, Display, Journal, Label, Logo, Pips, Scale, Screen, Steps, ease, useSubmitKey } from '../components/ui'
 import { slotColor } from '../lib/palette'
 import { moveToBacklog, projectById, tasksFor, useStore, workingOrder } from '../lib/store'
 import { wordCount } from '../lib/text'
@@ -21,7 +20,7 @@ export function Review({ date }: { date: string }) {
   const cursor = Math.min(day.cursor, Math.max(0, order.length - 1))
   const id = order[cursor]
 
-  usePrism({ intensity: 0.3, x: 0.5, y: 0.02, spread: 0.45, angle: 0.0 })
+  useEnergy(0.3)
 
   const finish = () =>
     update((d) => {

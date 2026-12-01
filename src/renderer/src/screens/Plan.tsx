@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
 import type { Task } from '../../../shared/types'
-import { usePrism } from '../components/Prism'
+import { useEnergy } from '../lib/scene'
 import { Button, Label, Logo, Pips, Rise, Scale, Screen, Steps, ease, useSubmitKey } from '../components/ui'
 import { daysBetween } from '../lib/date'
 import { slotColor } from '../lib/palette'
@@ -32,7 +32,7 @@ export function Plan({ date }: { date: string }) {
     input.current?.focus()
   }, [id])
 
-  usePrism({ intensity: 0.34, x: 0.5, y: 0.02, spread: 0.42, angle: 0 })
+  useEnergy(0.34)
 
   const add = () => {
     const t = title.trim()

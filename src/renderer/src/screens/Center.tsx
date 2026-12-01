@@ -1,9 +1,8 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
 import { MIN_MORNING_WORDS } from '../../../shared/types'
-import { usePrism } from '../components/Prism'
-import { Display } from '../looks'
-import { Button, Journal, Label, Logo, Rise, Scale, Screen, Steps, ease, useSubmitKey } from '../components/ui'
+import { useEnergy } from '../lib/scene'
+import { Button, Display, Journal, Label, Logo, Rise, Scale, Screen, Steps, ease, useSubmitKey } from '../components/ui'
 import { relativeLabel } from '../lib/date'
 import { slotColor } from '../lib/palette'
 import { previousEntry, projectById, useStore } from '../lib/store'
@@ -29,13 +28,7 @@ export function Center({ date }: { date: string }) {
   const [stage, setStage] = useState<Stage>(initial)
   useEffect(() => setStage(initial), [id]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  usePrism({
-    intensity: stage === 'write' ? 0.28 : 0.62,
-    x: 0.5,
-    y: 0.04,
-    spread: 0.5 + (cursor % 3) * 0.06,
-    angle: ((cursor % 3) - 1) * 0.07
-  })
+  useEnergy(stage === 'write' ? 0.28 : 0.62)
 
   const set = (fn: (p: typeof pd) => void) => update((d) => fn(d.days[date].projects[id]))
 

@@ -1,9 +1,8 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { useRef, useState } from 'react'
 import type { Project } from '../../../shared/types'
-import { usePrism } from '../components/Prism'
-import { Display } from '../looks'
-import { Button, Label, Logo, Rise, Screen, ease, useSubmitKey } from '../components/ui'
+import { useEnergy } from '../lib/scene'
+import { Button, Display, Label, Logo, Rise, Screen, ease, useSubmitKey } from '../components/ui'
 import { dateKey } from '../lib/date'
 import { nextSlot } from '../lib/palette'
 import { activeProjects, blankProjectDay, useStore } from '../lib/store'
@@ -44,7 +43,7 @@ export function Projects({ onDone, setup = false }: { onDone?: () => void; setup
   const first = setup
   const [d, setD] = useState<Draft>(blank)
   const file = useRef<HTMLInputElement>(null)
-  usePrism({ intensity: 0.55, x: 0.5, y: 0.06, spread: 0.6, angle: 0 })
+  useEnergy(0.55)
 
   const valid = d.name.trim().length > 0 && d.thesis.trim().length > 0
 

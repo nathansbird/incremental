@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Data, ScoreRequest } from '../../../shared/types'
 import { indexSeries, type IndexPoint } from '../../../shared/score'
 import { IndexChart } from '../components/charts'
-import { usePrism } from '../components/Prism'
+import { useEnergy } from '../lib/scene'
 import { Button, Label, Roll, Screen, ease, useSubmitKey } from '../components/ui'
 import { bridge } from '../lib/bridge'
 import { longDate } from '../lib/date'
@@ -74,11 +74,7 @@ export function Reveal({ date }: { date: string }) {
     return () => window.clearTimeout(t)
   }, [score])
 
-  usePrism(
-    score
-      ? { intensity: burst ? 1.9 : 0.95, x: 0.8, y: 0.06, spread: burst ? 1.25 : 0.95, angle: 0.42 }
-      : { intensity: 0.55, x: 0.5, y: 0.36, spread: 0.12, angle: 0 }
-  )
+  useEnergy(score ? (burst ? 1.9 : 0.95) : 0.55)
 
   // series as it will be once this day closes
   const before = indexSeries(data.days).filter((p) => p.date < date)

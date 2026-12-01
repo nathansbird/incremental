@@ -3,11 +3,10 @@ import '@fontsource/instrument-serif/400-italic.css'
 import './look.css'
 import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import Aurora from '../../bits/Aurora'
-import BlurText from '../../bits/BlurText'
-import Noise from '../../bits/Noise'
-import { getScene, useScene, type Scene } from '../../lib/scene'
-import type { HeadlineProps } from '..'
+import Aurora from '../bits/Aurora'
+import BlurText from '../bits/BlurText'
+import Noise from '../bits/Noise'
+import { getScene, useScene, type Scene } from '../lib/scene'
 
 /**
  * Daylight: the backdrop is a sky, and the sky is the clock. Centering happens
@@ -309,6 +308,11 @@ export default function Backdrop() {
 }
 
 /** Headlines develop like a print: letters come up out of blur, left to right. */
+interface HeadlineProps {
+  text: string
+  className?: string
+}
+
 export function Headline({ text, className }: HeadlineProps) {
   return (
     <h1 className="dl-headline">
