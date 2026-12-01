@@ -23,7 +23,9 @@ export function Center({ date }: { date: string }) {
   const prev = previousEntry(data, date, id)
   const color = slotColor(project.slot)
 
-  const initial: Stage = prev && !pd.readYesterday ? 'read' : pd.working === null ? 'decide' : 'write'
+  const decided = pd.working === false || (pd.working === true && pd.urgency !== null && pd.difficulty !== null)
+  // resume where the day was left: a half-made decision goes back to deciding
+  const initial: Stage = prev && !pd.readYesterday ? 'read' : decided ? 'write' : 'decide'
   const [stage, setStage] = useState<Stage>(initial)
   useEffect(() => setStage(initial), [id]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -37,7 +39,6 @@ export function Center({ date }: { date: string }) {
 
   const set = (fn: (p: typeof pd) => void) => update((d) => fn(d.days[date].projects[id]))
 
-  const decided = pd.working === false || (pd.working === true && pd.urgency !== null && pd.difficulty !== null)
   const wrote = wordCount(pd.morning) >= MIN_MORNING_WORDS
   const last = cursor >= order.length - 1
 
@@ -99,7 +100,7 @@ export function Center({ date }: { date: string }) {
                   night={prev.pd.night}
                   onDone={() => {
                     set((p) => (p.readYesterday = true))
-                    setStage(pd.working === null ? 'decide' : 'write')
+                    setStage(decided ? 'write' : 'decide')
                   }}
                 />
               )}

@@ -1,1 +1,828 @@
-/* scoped to :root[data-look='silk'] */
+/* Silk — every project is a material. Everything here is scoped to the look. */
+
+.silk-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* A breath of shade behind the reading column; the cloth stays bright at the sides. */
+.silk-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 46% 60% at 50% 56%, rgba(0, 0, 0, 0.34), transparent 72%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.42), transparent 16%, transparent 84%, rgba(0, 0, 0, 0.5));
+}
+
+:root[data-look='silk'] {
+  --display: 'Bricolage Grotesque Variable', 'Geist Variable', system-ui, sans-serif;
+  --serif: 'Instrument Serif', 'Times New Roman', serif;
+  --fg-2: rgba(255, 255, 255, 0.84);
+  --muted: rgba(255, 255, 255, 0.64);
+  --faint: rgba(255, 255, 255, 0.44);
+  --line: rgba(255, 255, 255, 0.13);
+  --line-2: rgba(255, 255, 255, 0.24);
+  /* a project tint that survives a room of the same colour */
+  --pale: color-mix(in srgb, var(--project) 26%, #fff);
+  --glass-fill:
+    linear-gradient(168deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.025) 34%, rgba(255, 255, 255, 0.05)),
+    rgba(9, 9, 12, 0.46);
+  --glass-edge:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 0 0 0 1px rgba(255, 255, 255, 0.07), inset 0 -18px 30px -24px rgba(255, 255, 255, 0.16),
+    0 44px 90px -44px rgba(0, 0, 0, 0.85), 0 3px 10px rgba(0, 0, 0, 0.18);
+  --glass-blur: blur(34px) saturate(1.75) brightness(0.92);
+}
+
+/* Entry blurs on ancestors would cut the glass off from the cloth behind it. */
+:root[data-look='silk'] .screen,
+:root[data-look='silk'] .screen div,
+:root[data-look='silk'] .screen section,
+:root[data-look='silk'] .screen header {
+  filter: none !important;
+}
+
+:root[data-look='silk'] .resting-item {
+  filter: grayscale(1) !important;
+}
+
+/* ───────── glass ───────── */
+
+:root[data-look='silk'] .center .stage,
+:root[data-look='silk'] .plan .col,
+:root[data-look='silk'] .review-grid > *,
+:root[data-look='silk'] .today-card,
+:root[data-look='silk'] .project-form,
+:root[data-look='silk'] .project-list,
+:root[data-look='silk'] .brief-side .legend,
+:root[data-look='silk'] .history-list,
+:root[data-look='silk'] .settings .setting,
+:root[data-look='silk'] .index-chart::before {
+  position: relative;
+  background: var(--glass-fill);
+  border: 0;
+  border-radius: 34px;
+  box-shadow: var(--glass-edge);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+
+/* the sheen that follows the pointer */
+:root[data-look='silk'] .center .stage::before,
+:root[data-look='silk'] .plan .col::before,
+:root[data-look='silk'] .review-grid > *::before,
+:root[data-look='silk'] .today-card::before,
+:root[data-look='silk'] .choice-opt::before,
+:root[data-look='silk'] .project-form::before,
+:root[data-look='silk'] .settings .setting::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), rgba(255, 255, 255, 0.11), transparent 62%);
+  opacity: var(--lit, 0);
+  transition: opacity 0.5s var(--ease);
+}
+
+/* ───────── shell ───────── */
+
+:root[data-look='silk'] .wordmark {
+  font-family: var(--display);
+  font-variation-settings: 'wdth' 75;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+:root[data-look='silk'] .chrome-links {
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(9, 9, 12, 0.34);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+
+:root[data-look='silk'] .chrome-links button {
+  padding: 6px 12px;
+  border-radius: 999px;
+  color: rgba(255, 255, 255, 0.72);
+  transition:
+    color 0.3s,
+    background 0.3s;
+}
+
+:root[data-look='silk'] .chrome-links button:hover,
+:root[data-look='silk'] .chrome-links button.on {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+:root[data-look='silk'] .chrome.hushed {
+  opacity: 0.55;
+}
+
+:root[data-look='silk'] .screen {
+  padding-top: 84px;
+  padding-bottom: 56px;
+}
+
+/* ───────── type ───────── */
+
+:root[data-look='silk'] .display {
+  font-family: var(--display);
+  font-variation-settings: 'wdth' 75;
+  font-size: clamp(72px, 10.4vw, 168px);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 0.84;
+  background: none;
+  color: #fff;
+  padding-bottom: 0.04em;
+}
+
+:root[data-look='silk'] .title {
+  font-family: var(--display);
+  font-variation-settings: 'wdth' 80;
+  font-size: 40px;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+:root[data-look='silk'] .thesis,
+:root[data-look='silk'] .lede {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 28px;
+  font-weight: 400;
+  line-height: 1.22;
+  letter-spacing: -0.005em;
+  color: rgba(255, 255, 255, 0.92);
+  max-width: 44ch;
+  text-shadow: 0 1px 24px rgba(0, 0, 0, 0.35);
+}
+
+:root[data-look='silk'] .label {
+  font-size: 10.5px;
+  letter-spacing: 0.24em;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+/* ───────── buttons ───────── */
+
+:root[data-look='silk'] .btn {
+  position: relative;
+  overflow: hidden;
+  height: 52px;
+  padding: 0 28px;
+  font-size: 15px;
+  font-weight: 550;
+  transition:
+    background 0.3s var(--ease),
+    box-shadow 0.5s var(--ease),
+    color 0.3s,
+    transform 0.3s var(--ease),
+    translate 0.6s cubic-bezier(0.2, 1.3, 0.4, 1),
+    opacity 0.3s;
+}
+
+:root[data-look='silk'] .btn-primary {
+  background: linear-gradient(180deg, #fff, #e9e6e1);
+  color: #0b0b0d;
+  box-shadow:
+    inset 0 -2px 0 rgba(0, 0, 0, 0.1),
+    0 18px 44px -14px rgba(0, 0, 0, 0.7),
+    0 0 0 0 rgba(255, 255, 255, 0);
+}
+
+/* a band of light crossing the pill */
+:root[data-look='silk'] .btn-primary:not(:disabled)::after,
+:root[data-look='silk'] .btn-ghost:not(:disabled)::after {
+  content: '';
+  position: absolute;
+  inset: -20% auto -20% -60%;
+  width: 45%;
+  transform: skewX(-22deg);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.9), transparent);
+  mix-blend-mode: overlay;
+  opacity: 0;
+}
+
+:root[data-look='silk'] .btn-ghost:not(:disabled)::after {
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  mix-blend-mode: normal;
+}
+
+:root[data-look='silk'] .btn-primary:hover:not(:disabled)::after,
+:root[data-look='silk'] .btn-ghost:hover:not(:disabled)::after {
+  opacity: 1;
+  left: 130%;
+  transition: left 0.9s var(--ease);
+}
+
+:root[data-look='silk'] .btn-primary:hover:not(:disabled) {
+  box-shadow:
+    inset 0 -2px 0 rgba(0, 0, 0, 0.1),
+    0 22px 54px -14px rgba(0, 0, 0, 0.75),
+    0 0 0 6px rgba(255, 255, 255, 0.14);
+}
+
+:root[data-look='silk'] .btn-primary:disabled {
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.5);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+
+:root[data-look='silk'] .btn-ghost {
+  border: 0;
+  background: rgba(9, 9, 12, 0.36);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 0 0 1px rgba(255, 255, 255, 0.14), 0 18px 40px -18px rgba(0, 0, 0, 0.7);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+
+:root[data-look='silk'] .btn-ghost:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+:root[data-look='silk'] .btn-ghost:disabled {
+  opacity: 0.55;
+}
+
+:root[data-look='silk'] .btn kbd {
+  opacity: 0.5;
+}
+
+/* ───────── project marks ───────── */
+
+:root[data-look='silk'] .logo {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.04) 45%), rgba(9, 9, 12, 0.5);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.1),
+    0 24px 50px -20px rgba(0, 0, 0, 0.8);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+
+:root[data-look='silk'] .logo span {
+  font-family: var(--display);
+  font-variation-settings: 'wdth' 75;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: color-mix(in srgb, var(--c) 30%, #fff);
+}
+
+:root[data-look='silk'] .steps {
+  top: 15px;
+  bottom: auto;
+  padding: 12px 16px;
+  border-radius: 999px;
+  background: rgba(9, 9, 12, 0.5);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+
+:root[data-look='silk'] .step {
+  height: 3px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+:root[data-look='silk'] .steps-count {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+/* ───────── scales, pips, checks: pale tints that read on any cloth ───────── */
+
+:root[data-look='silk'] .seg::after {
+  height: 10px;
+  margin-top: -5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.13);
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.3);
+}
+
+:root[data-look='silk'] .seg.on::after {
+  height: 12px;
+  margin-top: -6px;
+  background: linear-gradient(180deg, #fff, color-mix(in srgb, var(--c) 45%, #fff));
+  box-shadow:
+    0 0 22px -2px color-mix(in srgb, var(--c) 60%, #fff),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.12);
+}
+
+:root[data-look='silk'] .scale-val {
+  font-size: 15px;
+  color: #fff;
+}
+
+:root[data-look='silk'] .scale-ends {
+  color: var(--muted);
+}
+
+:root[data-look='silk'] .pips i {
+  width: 4px;
+  height: 11px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+:root[data-look='silk'] .pips i.on {
+  background: color-mix(in srgb, var(--c) 55%, #fff);
+}
+
+:root[data-look='silk'] .check {
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.5);
+}
+
+:root[data-look='silk'] li.done .check {
+  background: color-mix(in srgb, var(--c) 40%, #fff);
+  box-shadow: 0 0 18px -2px color-mix(in srgb, var(--c) 70%, #fff);
+}
+
+:root[data-look='silk'] li.done .check-title {
+  color: rgba(255, 255, 255, 0.5);
+  text-decoration-color: rgba(255, 255, 255, 0.3);
+}
+
+/* ───────── journal ───────── */
+
+:root[data-look='silk'] .journal textarea {
+  font-size: 20px;
+  line-height: 1.65;
+  color: #fff;
+}
+
+:root[data-look='silk'] .journal textarea::placeholder,
+:root[data-look='silk'] ::placeholder {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 1.12em;
+  color: rgba(255, 255, 255, 0.46);
+}
+
+:root[data-look='silk'] .journal-line {
+  height: 2px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+:root[data-look='silk'] .journal-fill {
+  border-radius: 2px;
+  background: #fff;
+}
+
+:root[data-look='silk'] .journal.done .journal-fill {
+  background: linear-gradient(90deg, #fff, var(--pale), #fff);
+  background-size: 200% 100%;
+  box-shadow: 0 0 16px var(--pale);
+  height: 2px;
+  top: 0;
+}
+
+:root[data-look='silk'] .journal-count {
+  color: var(--muted);
+}
+
+/* ───────── center ───────── */
+
+:root[data-look='silk'] .center .col {
+  width: min(760px, 100%);
+  gap: 20px;
+}
+
+:root[data-look='silk'] .hero {
+  gap: 14px;
+  padding-top: 0;
+}
+
+:root[data-look='silk'] .center .stage {
+  margin-top: 6px;
+  padding: 28px 34px 26px;
+}
+
+:root[data-look='silk'] .read-block p {
+  font-size: 17.5px;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+:root[data-look='silk'] .read-tag {
+  color: var(--muted);
+}
+
+:root[data-look='silk'] .read-pane {
+  max-height: 250px;
+}
+
+:root[data-look='silk'] .dwell {
+  height: 2px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+:root[data-look='silk'] .dwell-fill {
+  background: #fff;
+}
+
+:root[data-look='silk'] .choice-opt {
+  position: relative;
+  overflow: hidden;
+  height: 104px;
+  border: 0;
+  border-radius: 26px;
+  font-family: var(--display);
+  font-variation-settings: 'wdth' 80;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: rgba(255, 255, 255, 0.78);
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+:root[data-look='silk'] .choice-opt:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+:root[data-look='silk'] .choice-opt.on {
+  color: #0b0b0d;
+  background: linear-gradient(170deg, #fff, color-mix(in srgb, var(--c) 34%, #fff));
+  box-shadow:
+    inset 0 -2px 0 rgba(0, 0, 0, 0.08),
+    0 24px 60px -22px color-mix(in srgb, var(--c) 70%, #000),
+    0 0 0 5px rgba(255, 255, 255, 0.12);
+}
+
+:root[data-look='silk'] .choice-opt.on.off {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 0 0 1.5px rgba(255, 255, 255, 0.6);
+}
+
+:root[data-look='silk'] .crumb {
+  padding: 7px 12px 7px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.82);
+}
+
+:root[data-look='silk'] .crumb .dot {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
+}
+
+/* ───────── plan / review ───────── */
+
+:root[data-look='silk'] .plan .col {
+  padding: 34px 38px 30px;
+  gap: 26px;
+}
+
+:root[data-look='silk'] .review-grid {
+  gap: 20px;
+}
+
+:root[data-look='silk'] .review-grid > * {
+  padding: 30px 32px;
+}
+
+:root[data-look='silk'] .note,
+:root[data-look='silk'] .morning {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 19px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+:root[data-look='silk'] .plan-load .big,
+:root[data-look='silk'] .today-progress .big,
+:root[data-look='silk'] .donut-num,
+:root[data-look='silk'] .stat,
+:root[data-look='silk'] .index-val {
+  font-family: var(--display);
+  font-variation-settings: 'wdth' 75;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+:root[data-look='silk'] .plan-load .big {
+  font-size: 52px;
+}
+
+:root[data-look='silk'] .meta,
+:root[data-look='silk'] .plan-load {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+:root[data-look='silk'] .task-bar {
+  width: 4px;
+  height: 22px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--project) 50%, #fff) !important;
+}
+
+:root[data-look='silk'] .task-title {
+  font-size: 17px;
+}
+
+:root[data-look='silk'] .pool-item {
+  border: 0;
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+
+:root[data-look='silk'] .pool-item:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+:root[data-look='silk'] .pool-pull > span:first-child,
+:root[data-look='silk'] .age,
+:root[data-look='silk'] .add-link,
+:root[data-look='silk'] .icon-btn {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+:root[data-look='silk'] .fate {
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+:root[data-look='silk'] .fate button {
+  color: rgba(255, 255, 255, 0.62);
+}
+
+:root[data-look='silk'] .fate button.on {
+  background: #fff;
+  color: #0b0b0d;
+}
+
+/* ───────── brief ───────── */
+
+:root[data-look='silk'] .verdict {
+  font-size: clamp(96px, 13vw, 208px);
+  margin-top: 4px;
+}
+
+:root[data-look='silk'] .brief-side {
+  gap: 26px;
+}
+
+:root[data-look='silk'] .donut-num {
+  font-size: 84px;
+}
+
+:root[data-look='silk'] .stat {
+  font-size: 38px;
+}
+
+:root[data-look='silk'] .brief-side .legend {
+  padding: 8px 24px;
+  border-radius: 28px;
+}
+
+:root[data-look='silk'] .legend li:last-child,
+:root[data-look='silk'] .history-list li:last-child,
+:root[data-look='silk'] .project-row:last-child {
+  border-bottom: 0;
+}
+
+:root[data-look='silk'] .swatch {
+  border-radius: 999px;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
+}
+
+:root[data-look='silk'] .legend-meta {
+  color: var(--muted);
+}
+
+/* the ring sits on a disc of shade so its colours hold against the weave */
+:root[data-look='silk'] .donut::before {
+  content: '';
+  position: absolute;
+  inset: -34px;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(6, 6, 9, 0.7) 62%, rgba(6, 6, 9, 0.42) 86%, transparent);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  -webkit-mask-image: radial-gradient(closest-side, #000 84%, transparent);
+  mask-image: radial-gradient(closest-side, #000 84%, transparent);
+}
+
+/* ───────── today ───────── */
+
+:root[data-look='silk'] .today-progress .big {
+  font-size: 112px;
+  line-height: 0.8;
+}
+
+:root[data-look='silk'] .today-progress .of {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 34px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+:root[data-look='silk'] .bar {
+  height: 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+:root[data-look='silk'] .bar-fill {
+  border-radius: 4px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.75), #fff) !important;
+  box-shadow: 0 0 18px rgba(255, 255, 255, 0.6);
+  animation: none;
+}
+
+:root[data-look='silk'] .today-card {
+  padding: 24px 24px 14px;
+  border-radius: 30px;
+}
+
+:root[data-look='silk'] .today-card-name {
+  font-family: var(--display);
+  font-variation-settings: 'wdth' 80;
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+:root[data-look='silk'] .today-card .muted {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+:root[data-look='silk'] .checks li,
+:root[data-look='silk'] .review-tasks li {
+  border-bottom-color: rgba(255, 255, 255, 0.09);
+}
+
+:root[data-look='silk'] .check-title {
+  font-size: 15px;
+}
+
+:root[data-look='silk'] .resting {
+  opacity: 0.8;
+}
+
+/* ───────── reveal / closed / history ───────── */
+
+:root[data-look='silk'] .delta {
+  font-family: var(--display);
+  font-variation-settings: 'wdth' 75;
+  font-size: clamp(110px, 15vw, 230px);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 0.9;
+  color: transparent !important;
+  background: linear-gradient(180deg, #fff 35%, #ffe2b0);
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: none;
+  filter: drop-shadow(0 10px 50px rgba(255, 190, 110, 0.35));
+}
+
+:root[data-look='silk'] .delta.down {
+  background: linear-gradient(180deg, #fff 35%, #b9d0f0);
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: drop-shadow(0 10px 50px rgba(110, 160, 255, 0.3));
+}
+
+:root[data-look='silk'] .up {
+  color: #a8f0c6;
+}
+
+:root[data-look='silk'] .down {
+  color: #ffb1ba;
+}
+
+:root[data-look='silk'] .index-val {
+  font-size: 44px;
+}
+
+:root[data-look='silk'] .verdict-text p {
+  font-size: 17px;
+}
+
+:root[data-look='silk'] .verdict-text .muted,
+:root[data-look='silk'] .muted {
+  color: rgba(255, 255, 255, 0.74);
+}
+
+:root[data-look='silk'] .index-chart {
+  isolation: isolate;
+  margin: 24px 0 36px;
+}
+
+:root[data-look='silk'] .index-chart::before {
+  content: '';
+  position: absolute;
+  inset: -22px -26px -30px;
+  z-index: -1;
+  border-radius: 30px;
+}
+
+:root[data-look='silk'] .grid {
+  stroke: rgba(255, 255, 255, 0.1);
+}
+
+:root[data-look='silk'] .axis {
+  fill: rgba(255, 255, 255, 0.62);
+}
+
+:root[data-look='silk'] .tip {
+  border: 0;
+  border-radius: 16px;
+  background: rgba(9, 9, 12, 0.8);
+  box-shadow: var(--glass-edge);
+}
+
+:root[data-look='silk'] .history .display.mono {
+  font-family: var(--display);
+  letter-spacing: -0.03em;
+}
+
+:root[data-look='silk'] .history-list,
+:root[data-look='silk'] .project-list {
+  padding: 8px 26px;
+  border-radius: 28px;
+}
+
+/* ───────── projects / settings ───────── */
+
+:root[data-look='silk'] .projects .display,
+:root[data-look='silk'] .settings .display,
+:root[data-look='silk'] .gate .display,
+:root[data-look='silk'] .review .display {
+  font-size: clamp(60px, 7.4vw, 112px);
+}
+
+:root[data-look='silk'] .name-input {
+  font-family: var(--display);
+  font-variation-settings: 'wdth' 80;
+  font-size: 34px;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+}
+
+:root[data-look='silk'] .project-row-name {
+  font-family: var(--display);
+  font-variation-settings: 'wdth' 80;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+:root[data-look='silk'] .project-row-thesis {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+:root[data-look='silk'] .settings .setting {
+  padding: 26px 28px;
+  border-top: 0;
+  border-radius: 28px;
+  margin-top: 14px;
+}
+
+:root[data-look='silk'] .logo-drop {
+  border-color: rgba(255, 255, 255, 0.4);
+  color: rgba(255, 255, 255, 0.7);
+}
+
+:root[data-look='silk'] .link {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-look='silk'] .btn::after {
+    display: none;
+  }
+}
+
+:root[data-look='silk'] .donut {
+  isolation: isolate;
+}
+
+/* room for glyph overhang inside the headline's rising masks */
+:root[data-look='silk'] .display .split-char-mask {
+  padding: 0.14em 0.07em 0.3em;
+  margin: -0.14em -0.07em -0.3em;
+}
+
+:root[data-look='silk'] .reveal-body {
+  gap: 10px;
+}
+
+:root[data-look='silk'] .reveal .title {
+  margin-top: 4px;
+}
