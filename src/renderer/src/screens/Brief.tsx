@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Data, Day } from '../../../shared/types'
 import { Donut, type Slice } from '../components/charts'
 import { usePrism } from '../components/Prism'
+import { Display } from '../looks'
 import { Button, Label, Rise, Roll, Screen, useSubmitKey } from '../components/ui'
 import { slotColor } from '../lib/palette'
 import { load, projectById, tasksFor, useStore, workingOrder } from '../lib/store'
@@ -72,7 +73,7 @@ export function Brief({ date }: { date: string }) {
         <div className="brief-side">
           <Rise i={1}>
             <Label>Today is</Label>
-            <h1 className="display verdict">{verdict(ratio)}</h1>
+            <Display className="verdict">{verdict(ratio)}</Display>
           </Rise>
           <Rise i={2} className="stats">
             <div>

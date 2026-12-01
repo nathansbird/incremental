@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { MIN_NIGHT_WORDS, type Ratings } from '../../../shared/types'
 import { usePrism } from '../components/Prism'
+import { Display } from '../looks'
 import { Button, Journal, Label, Logo, Pips, Scale, Screen, Steps, ease, useSubmitKey } from '../components/ui'
 import { slotColor } from '../lib/palette'
 import { moveToBacklog, projectById, tasksFor, useStore, workingOrder } from '../lib/store'
@@ -35,7 +36,7 @@ export function Review({ date }: { date: string }) {
     return (
       <Screen className="review">
         <div className="col narrow center-text">
-          <h1 className="display">Rest day.</h1>
+          <Display>Rest day.</Display>
           <div className="row center">
             <Button onClick={finish}>Score it</Button>
           </div>

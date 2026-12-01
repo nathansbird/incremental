@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { useRef, useState } from 'react'
 import type { Project } from '../../../shared/types'
 import { usePrism } from '../components/Prism'
+import { Display } from '../looks'
 import { Button, Label, Logo, Rise, Screen, ease, useSubmitKey } from '../components/ui'
 import { dateKey } from '../lib/date'
 import { nextSlot } from '../lib/palette'
@@ -86,7 +87,7 @@ export function Projects({ onDone, setup = false }: { onDone?: () => void; setup
     <Screen className="projects">
       <div className="col narrow">
         <Rise i={0}>
-          <h1 className="display">{first ? 'What are you building?' : 'Projects'}</h1>
+          <Display>{first ? 'What are you building?' : 'Projects'}</Display>
         </Rise>
         {first && (
           <Rise i={1}>

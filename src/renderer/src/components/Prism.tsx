@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef } from 'react'
+import { setScene } from '../lib/scene'
 
 /**
  * A single full-window WebGL layer: a white beam enters from the upper left,
@@ -20,15 +21,17 @@ export interface PrismState {
 
 const DEFAULT: PrismState = { intensity: 0.5, x: 0.5, y: 0.1, spread: 0.55, angle: 0 }
 
-const Ctx = createContext<{ set: (s: Partial<PrismState>) => void } | null>(null)
+// The latest request from the mounted screen. Lives outside React so it
+// survives switching looks; any backdrop can read `energy` from the scene.
+const target: PrismState = { ...DEFAULT }
 
 export function usePrism(s: Partial<PrismState>) {
-  const ctx = useContext(Ctx)
   const key = JSON.stringify(s)
   useEffect(() => {
-    ctx?.set(s)
+    Object.assign(target, s)
+    if (s.intensity !== undefined) setScene({ energy: s.intensity })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ctx, key])
+  }, [key])
 }
 
 const VERT = `attribute vec2 p; void main(){ gl_Position = vec4(p,0.,1.); }`
@@ -121,10 +124,8 @@ void main(){
 }
 `
 
-export function PrismProvider({ children }: { children: ReactNode }) {
+export function PrismCanvas() {
   const canvas = useRef<HTMLCanvasElement>(null)
-  const target = useRef<PrismState>({ ...DEFAULT })
-  const ctxValue = useRef({ set: (s: Partial<PrismState>) => Object.assign(target.current, s) })
 
   useEffect(() => {
     const el = canvas.current!
@@ -152,7 +153,7 @@ export function PrismProvider({ children }: { children: ReactNode }) {
     const uRes = U('uRes'), uTime = U('uTime'), uI = U('uI'), uO = U('uO'), uSpread = U('uSpread'), uAngle = U('uAngle')
 
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const cur: PrismState = { ...target.current, intensity: 0 }
+    const cur: PrismState = { ...target, intensity: 0 }
     let raf = 0
     const start = performance.now()
     const resize = () => {
@@ -166,7 +167,7 @@ export function PrismProvider({ children }: { children: ReactNode }) {
 
     const frame = (now: number) => {
       const k = 0.035
-      const tg = target.current
+      const tg = target
       cur.intensity += (tg.intensity - cur.intensity) * k
       cur.x += (tg.x - cur.x) * k
       cur.y += (tg.y - cur.y) * k
@@ -188,10 +189,5 @@ export function PrismProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  return (
-    <Ctx.Provider value={ctxValue.current}>
-      <canvas ref={canvas} className="prism" aria-hidden />
-      {children}
-    </Ctx.Provider>
-  )
+  return <canvas ref={canvas} className="prism" />
 }

@@ -1,9 +1,11 @@
 import { AnimatePresence } from 'framer-motion'
 import { useEffect, useState, type ReactElement } from 'react'
 import { indexSeries } from '../../shared/score'
-import { PrismProvider } from './components/Prism'
 import { dateKey } from './lib/date'
-import { DataProvider, activeProjects, newDay, pendingDay, sweepAbandoned, useStore } from './lib/store'
+import { slotColor } from './lib/palette'
+import { setScene, type Scene } from './lib/scene'
+import { DataProvider, activeProjects, load, newDay, pendingDay, projectById, sweepAbandoned, useStore, workingOrder } from './lib/store'
+import { LookProvider } from './looks'
 import { Brief } from './screens/Brief'
 import { Center } from './screens/Center'
 import { Closed, Gate, History, Settings } from './screens/Misc'
@@ -77,6 +79,28 @@ function Router() {
     screen = <P date={today} />
   } else key = 'blank'
 
+  // Tell the backdrop where we are. `shown` is the day on screen (a pending one wins).
+  const shown = pending ?? day
+  const phase = (setup ? 'setup' : overlay ?? (pending?.phase === 'today' ? 'gate' : shown?.phase) ?? 'blank') as Scene['phase']
+  const working = shown ? workingOrder(shown).filter((id) => projectById(data, id)) : []
+  const focusId = !shown
+    ? undefined
+    : phase === 'center'
+      ? shown.order.filter((id) => projectById(data, id))[shown.cursor]
+      : phase === 'plan' || phase === 'review'
+        ? working[Math.min(shown.cursor, working.length - 1)]
+        : undefined
+  const focus = focusId ? projectById(data, focusId) : undefined
+  const total = shown ? load(shown.tasks) : 0
+  const sceneKey = JSON.stringify({
+    phase,
+    color: focus ? slotColor(focus.slot) : null,
+    colors: working.map((id) => slotColor(projectById(data, id)!.slot)),
+    progress: total ? load(shown!.tasks.filter((t) => t.done)) / total : 0,
+    delta: shown?.score?.delta ?? null
+  })
+  useEffect(() => setScene(JSON.parse(sceneKey)), [sceneKey])
+
   const series = indexSeries(data.days)
   const index = series.length ? series[series.length - 1].value : 1
   const flowing = day && ['center', 'plan', 'review', 'reveal'].includes(day.phase) && !overlay
@@ -109,9 +133,9 @@ const Keyed = ({ children }: { children: ReactElement }) => children
 export function App() {
   return (
     <DataProvider>
-      <PrismProvider>
+      <LookProvider>
         <Router />
-      </PrismProvider>
+      </LookProvider>
     </DataProvider>
   )
 }

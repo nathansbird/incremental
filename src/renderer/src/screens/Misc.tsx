@@ -4,6 +4,7 @@ import type { KeyStatus } from '../../../shared/types'
 import { DEFAULT_MODEL } from '../../../shared/types'
 import { IndexChart } from '../components/charts'
 import { usePrism } from '../components/Prism'
+import { Display } from '../looks'
 import { Button, Label, Rise, Screen } from '../components/ui'
 import { bridge } from '../lib/bridge'
 import { longDate, relativeLabel, shortDate, weekday } from '../lib/date'
@@ -25,7 +26,7 @@ export function Closed({ date }: { date: string }) {
       <div className="col wide">
         <Rise i={0}>
           <Label>{longDate(date)}</Label>
-          <h1 className="display">Closed.</h1>
+          <Display>Closed.</Display>
         </Rise>
         <Rise i={1} className="index-line">
           <span className="label">Index</span>
@@ -54,7 +55,7 @@ export function Gate({ date, today }: { date: string; today: string }) {
       <div className="col narrow center-text">
         <Rise i={0}>
           <Label>{shortDate(date)}</Label>
-          <h1 className="display">{relativeLabel(date, today)} is still open.</h1>
+          <Display>{`${relativeLabel(date, today)} is still open.`}</Display>
         </Rise>
         <Rise i={1} className="row center gap">
           <Button onClick={() => update((d) => void ((d.days[date].phase = 'review'), (d.days[date].cursor = 0)))}>Review it</Button>
@@ -155,7 +156,7 @@ export function Settings({ onDone }: { onDone: () => void }) {
     <Screen className="settings">
       <div className="col narrow">
         <Rise i={0} className="row between">
-          <h1 className="display">Settings</h1>
+          <Display>Settings</Display>
           <Button variant="ghost" onClick={onDone}>
             Done
           </Button>

@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
 import { MIN_MORNING_WORDS } from '../../../shared/types'
 import { usePrism } from '../components/Prism'
+import { Display } from '../looks'
 import { Button, Journal, Label, Logo, Rise, Scale, Screen, Steps, ease, useSubmitKey } from '../components/ui'
 import { relativeLabel } from '../lib/date'
 import { slotColor } from '../lib/palette'
@@ -75,7 +76,7 @@ export function Center({ date }: { date: string }) {
               <Logo project={project} size={88} />
             </Rise>
             <Rise i={1}>
-              <h1 className="display">{project.name}</h1>
+              <Display>{project.name}</Display>
             </Rise>
             <Rise i={2}>
               <p className="thesis">{project.thesis}</p>
