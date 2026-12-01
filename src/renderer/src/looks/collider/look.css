@@ -1,1 +1,836 @@
-/* scoped to :root[data-look='collider'] */
+/* Collider — scoped to :root[data-look='collider'].
+   A control room looking into a chamber: space behind, glass in front,
+   hairlines and readouts in between. */
+
+:root[data-look='collider'] {
+  --bg: #04050a;
+  --fg: #eef1f8;
+  --fg-2: rgba(226, 232, 248, 0.78);
+  --muted: rgba(200, 210, 235, 0.56);
+  --faint: rgba(190, 202, 232, 0.36);
+  --line: rgba(190, 205, 255, 0.1);
+  --line-2: rgba(190, 205, 255, 0.2);
+  --glass: rgba(140, 160, 230, 0.035);
+  --up: #7af0bb;
+  --down: #ff7a88;
+  --wide: 'Unbounded Variable', var(--sans);
+  /* near-opaque on purpose: motion wrappers carry a filter, so backdrop-filter can't see the chamber */
+  --panel: linear-gradient(180deg, rgba(150, 170, 240, 0.085), rgba(120, 140, 210, 0.025) 42%, rgba(120, 140, 210, 0) 100%), rgba(7, 9, 16, 0.78);
+  --panel-edge: inset 0 1px 0 rgba(215, 225, 255, 0.11), inset 0 0 0 1px rgba(170, 190, 255, 0.07), 0 30px 70px -34px rgba(0, 0, 0, 0.95);
+}
+
+:root[data-look='collider'],
+:root[data-look='collider'] body,
+:root[data-look='collider'] #root {
+  background: var(--bg);
+}
+
+:root[data-look='collider'] ::selection {
+  background: color-mix(in srgb, var(--project) 40%, rgba(255, 255, 255, 0.2));
+}
+
+/* ───────── chamber + HUD ───────── */
+
+:root[data-look='collider'] .chamber {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+:root[data-look='collider'] .hud {
+  position: absolute;
+  inset: 0;
+  font-size: 9.5px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(190, 204, 240, 0.34);
+}
+
+:root[data-look='collider'] .hud b {
+  font-weight: 400;
+  color: rgba(222, 230, 252, 0.72);
+}
+
+:root[data-look='collider'] .hud-c {
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  border: 0 solid rgba(205, 216, 255, 0.34);
+}
+
+:root[data-look='collider'] .hud-c.tl {
+  top: 62px;
+  left: 18px;
+  border-width: 1px 0 0 1px;
+}
+
+:root[data-look='collider'] .hud-c.tr {
+  top: 62px;
+  right: 18px;
+  border-width: 1px 1px 0 0;
+}
+
+:root[data-look='collider'] .hud-c.bl {
+  bottom: 16px;
+  left: 18px;
+  border-width: 0 0 1px 1px;
+}
+
+:root[data-look='collider'] .hud-c.br {
+  bottom: 16px;
+  right: 18px;
+  border-width: 0 1px 1px 0;
+}
+
+/* a ruler down the left wall: fine ticks, a longer one every fifth */
+:root[data-look='collider'] .hud-rule {
+  position: absolute;
+  left: 18px;
+  top: 96px;
+  bottom: 50px;
+  width: 9px;
+  background:
+    repeating-linear-gradient(180deg, rgba(200, 212, 255, 0.3) 0 1px, transparent 1px 60px) left top / 9px 100% no-repeat,
+    repeating-linear-gradient(180deg, rgba(200, 212, 255, 0.16) 0 1px, transparent 1px 12px) left top / 4px 100% no-repeat;
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(180deg, transparent, #000 12%, #000 88%, transparent);
+}
+
+:root[data-look='collider'] .hud-read {
+  position: absolute;
+  bottom: 19px;
+  display: flex;
+  gap: 22px;
+  white-space: nowrap;
+}
+
+:root[data-look='collider'] .hud-read.left {
+  left: 44px;
+}
+
+:root[data-look='collider'] .hud-read.right {
+  right: 44px;
+}
+
+:root:not([data-look='collider']) .hud,
+:root:not([data-look='collider']) .chamber {
+  display: none;
+}
+
+/* the dev pill sits where the left readout is */
+:root[data-look='collider'] .look-switch {
+  bottom: 44px;
+  left: 40px;
+  border-radius: 6px;
+  background: rgba(8, 10, 18, 0.7);
+}
+
+/* ───────── shell ───────── */
+
+:root[data-look='collider'] .chrome {
+  border-bottom: 1px solid rgba(190, 205, 255, 0.07);
+  background: linear-gradient(180deg, rgba(4, 5, 10, 0.72), rgba(4, 5, 10, 0));
+}
+
+:root[data-look='collider'] .chrome.hushed {
+  opacity: 0.42;
+}
+
+:root[data-look='collider'] .wordmark {
+  font-family: var(--wide);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.34em;
+  color: rgba(226, 232, 250, 0.7);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+:root[data-look='collider'] .wordmark::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px rgba(226, 232, 250, 0.8),
+    0 0 12px 1px color-mix(in srgb, var(--project) 80%, transparent);
+}
+
+:root[data-look='collider'] .chrome-links button {
+  text-transform: uppercase;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  color: rgba(200, 210, 235, 0.6);
+}
+
+:root[data-look='collider'] .chrome-links button:first-child {
+  color: var(--fg);
+  letter-spacing: 0.06em;
+  font-size: 11px;
+  padding: 4px 9px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  background: rgba(150, 170, 240, 0.05);
+}
+
+:root[data-look='collider'] .chrome-links button:hover,
+:root[data-look='collider'] .chrome-links button.on {
+  color: #fff;
+}
+
+:root[data-look='collider'] .screen {
+  padding-left: 56px;
+  padding-right: 56px;
+}
+
+/* ───────── type ───────── */
+
+:root[data-look='collider'] .display {
+  font-family: var(--wide);
+  font-weight: 400;
+  font-size: clamp(34px, 4.5vw, 62px);
+  letter-spacing: -0.035em;
+  line-height: 1.04;
+  background: linear-gradient(180deg, #fff 20%, color-mix(in srgb, var(--project) 26%, rgba(214, 222, 246, 0.74)));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: 0 0 60px color-mix(in srgb, var(--project) 30%, transparent);
+  padding-bottom: 0.1em;
+}
+
+:root[data-look='collider'] .display .scrambling {
+  font-family: var(--mono);
+  font-weight: 300;
+  -webkit-text-fill-color: color-mix(in srgb, var(--project) 55%, rgba(255, 255, 255, 0.5));
+}
+
+:root[data-look='collider'] .title {
+  font-family: var(--wide);
+  font-weight: 400;
+  font-size: 23px;
+  letter-spacing: -0.03em;
+}
+
+:root[data-look='collider'] .thesis {
+  font-size: 17px;
+  color: var(--fg-2);
+  text-shadow: 0 1px 18px rgba(0, 0, 0, 0.9);
+}
+
+:root[data-look='collider'] .label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  color: rgba(200, 212, 242, 0.62);
+}
+
+:root[data-look='collider'] .label::before {
+  content: '';
+  width: 14px;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.7;
+  flex-shrink: 0;
+}
+
+:root[data-look='collider'] .scale-head .label::before,
+:root[data-look='collider'] .donut-center .label::before,
+:root[data-look='collider'] .measuring .label::before {
+  display: none;
+}
+
+/* ───────── controls ───────── */
+
+:root[data-look='collider'] .btn {
+  height: 44px;
+  padding: 0 20px;
+  border-radius: 8px;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+:root[data-look='collider'] .btn kbd {
+  letter-spacing: 0;
+  padding-left: 12px;
+  border-left: 1px solid currentColor;
+  opacity: 0.5;
+}
+
+:root[data-look='collider'] .btn-primary {
+  background: linear-gradient(180deg, #fff, #d5dcf2);
+  color: #05060b;
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 0 0 1px rgba(255, 255, 255, 0.25),
+    0 12px 44px -10px color-mix(in srgb, var(--project) 55%, rgba(200, 215, 255, 0.4));
+}
+
+:root[data-look='collider'] .btn-primary:hover:not(:disabled) {
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 0 0 1px rgba(255, 255, 255, 0.6),
+    0 14px 60px -8px color-mix(in srgb, var(--project) 70%, rgba(200, 215, 255, 0.6));
+}
+
+:root[data-look='collider'] .btn-primary:disabled {
+  background: rgba(150, 170, 240, 0.05);
+  color: rgba(205, 215, 240, 0.4);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+:root[data-look='collider'] .btn-ghost {
+  border: 0;
+  background: rgba(150, 170, 240, 0.045);
+  box-shadow:
+    inset 0 0 0 1px var(--line-2),
+    inset 0 1px 0 rgba(215, 225, 255, 0.1);
+  backdrop-filter: blur(14px);
+}
+
+:root[data-look='collider'] .btn-ghost:hover:not(:disabled) {
+  background: rgba(150, 170, 240, 0.1);
+  box-shadow:
+    inset 0 0 0 1px rgba(215, 225, 255, 0.4),
+    inset 0 1px 0 rgba(215, 225, 255, 0.2);
+}
+
+:root[data-look='collider'] .btn-quiet {
+  color: var(--muted);
+}
+
+:root[data-look='collider'] .logo {
+  border-radius: 50% !important;
+  background:
+    radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--c) 22%, transparent), transparent 62%),
+    rgba(6, 8, 14, 0.82);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--c) 55%, rgba(255, 255, 255, 0.16)),
+    inset 0 1px 10px color-mix(in srgb, var(--c) 30%, transparent),
+    0 0 44px -10px var(--c);
+}
+
+:root[data-look='collider'] .logo span {
+  font-family: var(--wide);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: color-mix(in srgb, var(--c) 60%, #fff);
+}
+
+:root[data-look='collider'] .steps {
+  bottom: 21px;
+  gap: 4px;
+}
+
+:root[data-look='collider'] .step {
+  width: 26px;
+  height: 3px;
+  border-radius: 0;
+  background: rgba(190, 205, 255, 0.14);
+}
+
+:root[data-look='collider'] .steps-count {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: rgba(200, 212, 242, 0.55);
+}
+
+:root[data-look='collider'] .scale-val {
+  font-size: 15px;
+  color: var(--fg);
+}
+
+:root[data-look='collider'] .seg::after {
+  height: 10px;
+  margin-top: -5px;
+  border-radius: 1.5px;
+  background: rgba(170, 188, 245, 0.11);
+  box-shadow: inset 0 0 0 1px rgba(190, 205, 255, 0.07);
+}
+
+:root[data-look='collider'] .seg.on::after {
+  height: 14px;
+  margin-top: -7px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 70%, #fff), var(--c));
+  box-shadow: 0 0 20px -2px var(--c);
+}
+
+:root[data-look='collider'] .scale-ends {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(195, 207, 238, 0.5);
+}
+
+:root[data-look='collider'] .pips i {
+  width: 3px;
+  height: 11px;
+  border-radius: 0.5px;
+  background: rgba(180, 196, 245, 0.16);
+}
+
+:root[data-look='collider'] .pips i.on {
+  background: var(--c);
+  box-shadow: 0 0 8px -1px var(--c);
+}
+
+/* glass panels with corner reticles */
+:root[data-look='collider'] .choice-opt,
+:root[data-look='collider'] .today-card,
+:root[data-look='collider'] .read-pane,
+:root[data-look='collider'] .project-form,
+:root[data-look='collider'] .tip {
+  border: 0;
+  border-radius: 14px;
+  background:
+    radial-gradient(420px circle at var(--mx, -999px) var(--my, -999px), rgba(190, 208, 255, 0.085), transparent 65%) fixed,
+    var(--panel);
+  box-shadow: var(--panel-edge);
+  backdrop-filter: blur(22px) saturate(1.3);
+}
+
+:root[data-look='collider'] .choice-opt {
+  position: relative;
+  height: 96px;
+  font-family: var(--wide);
+  font-weight: 400;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+  color: var(--fg-2);
+}
+
+:root[data-look='collider'] .choice-opt::before,
+:root[data-look='collider'] .today-card::before {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  pointer-events: none;
+  --k: rgba(205, 216, 255, 0.4);
+  background:
+    linear-gradient(var(--k), var(--k)) left top / 9px 1px,
+    linear-gradient(var(--k), var(--k)) left top / 1px 9px,
+    linear-gradient(var(--k), var(--k)) right top / 9px 1px,
+    linear-gradient(var(--k), var(--k)) right top / 1px 9px,
+    linear-gradient(var(--k), var(--k)) left bottom / 9px 1px,
+    linear-gradient(var(--k), var(--k)) left bottom / 1px 9px,
+    linear-gradient(var(--k), var(--k)) right bottom / 9px 1px,
+    linear-gradient(var(--k), var(--k)) right bottom / 1px 9px;
+  background-repeat: no-repeat;
+  opacity: 0.55;
+  transition: opacity 0.4s var(--ease), inset 0.4s var(--ease);
+}
+
+:root[data-look='collider'] .choice-opt:hover::before {
+  opacity: 1;
+  inset: 5px;
+}
+
+:root[data-look='collider'] .choice-opt.on {
+  color: #fff;
+  background:
+    radial-gradient(120% 140% at 50% 120%, color-mix(in srgb, var(--c) 34%, transparent), transparent 70%),
+    var(--panel);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--c) 80%, #fff),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 0 70px -14px var(--c);
+}
+
+:root[data-look='collider'] .choice-opt.on::before {
+  --k: color-mix(in srgb, var(--c) 50%, #fff);
+  opacity: 1;
+}
+
+:root[data-look='collider'] .choice-opt.on.off {
+  background: var(--panel);
+  box-shadow:
+    inset 0 0 0 1px rgba(215, 225, 255, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+:root[data-look='collider'] .crumb {
+  padding: 6px 12px 6px 10px;
+  border-radius: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: 10px;
+  color: var(--fg-2);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  background: rgba(6, 8, 14, 0.5);
+  backdrop-filter: blur(10px);
+}
+
+:root[data-look='collider'] .dot {
+  box-shadow: 0 0 10px 1px currentColor;
+}
+
+/* ───────── center ───────── */
+
+:root[data-look='collider'] .hero {
+  gap: 20px;
+  padding-top: 26px;
+  padding-bottom: 34px;
+}
+
+:root[data-look='collider'] .read-pane {
+  padding: 22px 26px;
+}
+
+:root[data-look='collider'] .read-block p {
+  color: var(--fg-2);
+}
+
+:root[data-look='collider'] .read-tag {
+  color: color-mix(in srgb, var(--project) 60%, #fff);
+  letter-spacing: 0.16em;
+}
+
+:root[data-look='collider'] .dwell {
+  height: 3px;
+  border-radius: 0;
+  background: rgba(190, 205, 255, 0.14);
+}
+
+:root[data-look='collider'] .dwell-fill {
+  background: color-mix(in srgb, var(--project) 70%, #fff);
+  box-shadow: 0 0 14px var(--project);
+}
+
+:root[data-look='collider'] .journal textarea {
+  font-size: 18px;
+  caret-color: color-mix(in srgb, var(--project) 70%, #fff);
+  text-shadow: 0 1px 16px rgba(0, 0, 0, 0.8);
+}
+
+:root[data-look='collider'] .journal textarea::placeholder {
+  color: rgba(200, 212, 242, 0.34);
+}
+
+:root[data-look='collider'] .journal-line {
+  background: var(--line-2);
+}
+
+:root[data-look='collider'] .journal-fill {
+  background: color-mix(in srgb, var(--project) 60%, #fff);
+  box-shadow: 0 0 12px var(--project);
+}
+
+:root[data-look='collider'] .journal.done .journal-fill {
+  background: #fff;
+  animation: none;
+  box-shadow: 0 0 16px 1px color-mix(in srgb, var(--project) 80%, #fff);
+}
+
+:root[data-look='collider'] .journal-count {
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: rgba(200, 212, 242, 0.55);
+}
+
+/* ───────── fields ───────── */
+
+:root[data-look='collider'] .composer input,
+:root[data-look='collider'] .name-input,
+:root[data-look='collider'] .thesis-input,
+:root[data-look='collider'] .field,
+:root[data-look='collider'] .inline-add {
+  border-bottom-color: var(--line-2);
+}
+
+:root[data-look='collider'] .composer input::placeholder,
+:root[data-look='collider'] .name-input::placeholder,
+:root[data-look='collider'] .thesis-input::placeholder,
+:root[data-look='collider'] .field::placeholder,
+:root[data-look='collider'] .inline-add::placeholder {
+  color: rgba(200, 212, 242, 0.36);
+}
+
+:root[data-look='collider'] .composer input:focus,
+:root[data-look='collider'] .name-input:focus,
+:root[data-look='collider'] .thesis-input:focus,
+:root[data-look='collider'] .field:focus,
+:root[data-look='collider'] .inline-add:focus {
+  border-bottom-color: color-mix(in srgb, var(--project) 60%, #fff);
+  box-shadow: 0 12px 24px -18px var(--project);
+}
+
+/* ───────── plan ───────── */
+
+:root[data-look='collider'] .plan-load .big,
+:root[data-look='collider'] .today-progress .big {
+  font-family: var(--wide);
+  font-weight: 300;
+  font-size: 44px;
+  letter-spacing: -0.05em;
+}
+
+:root[data-look='collider'] .meta {
+  text-transform: uppercase;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: rgba(200, 212, 242, 0.6);
+}
+
+:root[data-look='collider'] .task {
+  border-bottom-color: var(--line);
+}
+
+:root[data-look='collider'] .task-bar {
+  width: 2px;
+  border-radius: 0;
+  box-shadow: 0 0 10px 0 var(--project);
+}
+
+:root[data-look='collider'] .pool-item {
+  border-radius: 6px;
+  border-color: var(--line-2);
+  background: rgba(6, 8, 14, 0.5);
+  backdrop-filter: blur(10px);
+}
+
+/* ───────── brief ───────── */
+
+:root[data-look='collider'] .donut-num {
+  font-family: var(--wide);
+  font-weight: 300;
+  font-size: 58px;
+}
+
+:root[data-look='collider'] .verdict {
+  font-size: clamp(48px, 6.6vw, 92px);
+  font-weight: 500;
+  letter-spacing: -0.05em;
+}
+
+:root[data-look='collider'] .stats {
+  padding: 18px 0;
+  border-top: 1px solid var(--line-2);
+  border-bottom: 1px solid var(--line);
+}
+
+:root[data-look='collider'] .stat .mono:first-child,
+:root[data-look='collider'] .stat > :first-child {
+  font-weight: 300;
+}
+
+:root[data-look='collider'] .swatch {
+  border-radius: 50%;
+  box-shadow: 0 0 12px 0 currentColor;
+}
+
+:root[data-look='collider'] .legend li {
+  border-bottom-color: var(--line);
+}
+
+/* ───────── today ───────── */
+
+:root[data-look='collider'] .bar {
+  height: 3px;
+  border-radius: 0;
+  background: rgba(190, 205, 255, 0.13);
+  overflow: visible;
+}
+
+:root[data-look='collider'] .bar-fill {
+  position: relative;
+  background: linear-gradient(90deg, rgba(190, 205, 255, 0.35), #fff) !important;
+  animation: none;
+  box-shadow: 0 0 18px 0 rgba(200, 215, 255, 0.65);
+}
+
+:root[data-look='collider'] .bar-fill::after {
+  content: '';
+  position: absolute;
+  right: -1px;
+  top: -6px;
+  width: 1px;
+  height: 15px;
+  background: #fff;
+  box-shadow: 0 0 10px 1px #fff;
+}
+
+:root[data-look='collider'] .today-card {
+  position: relative;
+  padding: 22px 22px 14px;
+}
+
+:root[data-look='collider'] .today-card-name {
+  font-family: var(--wide);
+  font-weight: 400;
+  font-size: 13.5px;
+  letter-spacing: -0.01em;
+}
+
+:root[data-look='collider'] .today-card-head {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+:root[data-look='collider'] .checks li,
+:root[data-look='collider'] .review-tasks li {
+  border-bottom-color: rgba(190, 205, 255, 0.07);
+}
+
+:root[data-look='collider'] .check {
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px rgba(205, 216, 255, 0.42);
+  background: rgba(6, 8, 14, 0.4);
+}
+
+:root[data-look='collider'] li.done .check {
+  background: var(--c);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--c) 60%, #fff),
+    0 0 18px -1px var(--c);
+}
+
+:root[data-look='collider'] li.done .check-title {
+  color: rgba(200, 212, 242, 0.46);
+  text-decoration-color: rgba(200, 212, 242, 0.3);
+}
+
+:root[data-look='collider'] .add-link {
+  color: rgba(200, 212, 242, 0.5);
+}
+
+/* ───────── review ───────── */
+
+:root[data-look='collider'] .morning {
+  color: var(--fg-2);
+  padding-left: 16px;
+  border-left: 1px solid var(--line-2);
+}
+
+:root[data-look='collider'] .fate {
+  border-radius: 5px;
+  border-color: var(--line-2);
+}
+
+:root[data-look='collider'] .fate button {
+  border-radius: 3px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 9.5px;
+  color: rgba(200, 212, 242, 0.55);
+}
+
+:root[data-look='collider'] .fate button.on {
+  background: rgba(200, 215, 255, 0.18);
+  color: #fff;
+}
+
+/* ───────── reveal ───────── */
+
+:root[data-look='collider'] .delta {
+  font-family: var(--wide);
+  font-weight: 300;
+  font-size: clamp(84px, 11.5vw, 168px);
+  letter-spacing: -0.07em;
+  line-height: 1;
+  background: linear-gradient(180deg, #fff 25%, color-mix(in srgb, var(--up) 75%, #fff));
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: none;
+  filter: drop-shadow(0 0 46px color-mix(in srgb, var(--up) 45%, transparent));
+}
+
+:root[data-look='collider'] .delta.down {
+  background: linear-gradient(180deg, #fff 25%, var(--down));
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: drop-shadow(0 0 46px color-mix(in srgb, var(--down) 45%, transparent));
+}
+
+:root[data-look='collider'] .index-val {
+  font-weight: 300;
+}
+
+:root[data-look='collider'] .proj {
+  text-transform: uppercase;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+}
+
+:root[data-look='collider'] .measuring {
+  padding-top: 150px;
+}
+
+:root[data-look='collider'] .verdict-text p,
+:root[data-look='collider'] .lede,
+:root[data-look='collider'] .setting p {
+  color: var(--fg-2);
+}
+
+/* ───────── charts ───────── */
+
+:root[data-look='collider'] .grid {
+  stroke: rgba(190, 205, 255, 0.09);
+}
+
+:root[data-look='collider'] .grid.base {
+  stroke: rgba(205, 216, 255, 0.4);
+}
+
+:root[data-look='collider'] .axis {
+  fill: rgba(200, 212, 242, 0.6);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+}
+
+:root[data-look='collider'] .tip {
+  border-radius: 8px;
+  background: rgba(8, 10, 18, 0.92);
+}
+
+/* ───────── history / settings / projects ───────── */
+
+:root[data-look='collider'] .history .display.mono {
+  font-family: var(--wide);
+  font-weight: 300;
+  letter-spacing: -0.06em;
+}
+
+:root[data-look='collider'] .history-list li {
+  border-bottom-color: var(--line);
+}
+
+:root[data-look='collider'] .setting {
+  border-top-color: var(--line-2);
+}
+
+:root[data-look='collider'] .project-row {
+  border-bottom-color: var(--line);
+}
+
+:root[data-look='collider'] .logo-drop {
+  border-radius: 50%;
+}
+
+:root[data-look='collider'] .gate .display,
+:root[data-look='collider'] .closed .display {
+  font-size: clamp(34px, 4.5vw, 62px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-look='collider'] .choice-opt::before {
+    transition: none;
+  }
+}
+
+/* room for the body that rings the logo */
+:root[data-look='collider'] .plan-head {
+  gap: 30px;
+}
+
+:root[data-look='collider'] .review .plan-head,
+:root[data-look='collider'] .review header {
+  margin-bottom: 14px;
+}
