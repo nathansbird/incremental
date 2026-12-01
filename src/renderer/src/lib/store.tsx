@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Data, Day, DbStatus, Project, ProjectDay, Task } from '../../../shared/types'
-import { DEFAULT_MODEL } from '../../../shared/types'
+import { DEFAULT_MODEL, DIFFICULTY_STEPS } from '../../../shared/types'
 import { Connect } from '../screens/Connect'
 import { bridge, errorText } from './bridge'
 
@@ -167,7 +167,15 @@ export function workingOrder(day: Day): string[] {
     })
 }
 
-export const tasksFor = (day: Day, projectId: string): Task[] => day.tasks.filter((t) => t.projectId === projectId)
+/** Hardest first, as a suggestion for what to do first. Ties keep the order they were written in. */
+export const byDifficulty = (tasks: Task[]): Task[] => [...tasks].sort((a, b) => b.difficulty - a.difficulty)
+
+export const tasksFor = (day: Day, projectId: string): Task[] => byDifficulty(day.tasks.filter((t) => t.projectId === projectId))
+
+/** The next step up the difficulty scale, wrapping to the easiest. */
+export const nextDifficulty = (n: number): number => DIFFICULTY_STEPS[(DIFFICULTY_STEPS.indexOf(n) + 1) % DIFFICULTY_STEPS.length]
+
+export const DEFAULT_DIFFICULTY = 2
 
 /** The day the app should be dealing with that isn't today: planned but never closed. */
 export function pendingDay(data: Data, today: string): Day | null {

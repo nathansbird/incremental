@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { MIN_NIGHT_WORDS, type Ratings } from '../../../shared/types'
+import { WORDS, type Ratings } from '../../../shared/types'
 import { useEnergy } from '../lib/scene'
 import { Button, SUBMIT_KEYS, Display, Journal, Label, Pips, Scale, Screen, Steps, ease, useSubmitKey } from '../components/ui'
 import { moveToBacklog, projectById, tasksFor, useStore, workingOrder } from '../lib/store'
@@ -47,7 +47,7 @@ export function Review({ date }: { date: string }) {
   const pd = day.projects[id]
   const tasks = tasksFor(day, id)
   const last = cursor >= order.length - 1
-  const ready = wordCount(pd.night) >= MIN_NIGHT_WORDS && QUESTIONS.every((q) => pd.ratings[q.key] !== null)
+  const ready = wordCount(pd.night) >= WORDS.required && QUESTIONS.every((q) => pd.ratings[q.key] !== null)
 
   const set = (fn: (p: typeof pd) => void) => update((d) => fn(d.days[date].projects[id]))
   const setTask = (tid: string, fn: (t: (typeof tasks)[number]) => void) =>
@@ -122,7 +122,7 @@ export function Review({ date }: { date: string }) {
 
             <div>
               <Label>Tonight</Label>
-              <Journal value={pd.night} onChange={(v) => set((p) => (p.night = v))} min={MIN_NIGHT_WORDS} placeholder="What actually happened." />
+              <Journal value={pd.night} onChange={(v) => set((p) => (p.night = v))} goals={WORDS} placeholder="What actually happened." />
               <div className="ratings">
                 {QUESTIONS.map((q) => (
                   <Scale

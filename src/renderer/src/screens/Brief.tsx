@@ -5,7 +5,7 @@ import { useEnergy } from '../lib/scene'
 import { Button, SUBMIT_KEYS, Display, Label, Rise, Roll, Screen, useSubmitKey } from '../components/ui'
 import { load, projectById, tasksFor, useStore, workingOrder } from '../lib/store'
 
-const DEFAULT_NORM = 15
+const DEFAULT_NORM = 20
 
 /** Average planned load over the last two weeks of real days. */
 export function norm(data: Data, date: string): { value: number; days: number } {

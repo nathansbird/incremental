@@ -371,12 +371,6 @@ textarea {
   background: var(--c);
 }
 
-.steps-count {
-  margin-left: 10px;
-  font-size: 11px;
-  color: var(--faint);
-}
-
 /* ───────── scale ───────── */
 
 .scale {
@@ -521,7 +515,13 @@ textarea {
   background: rgba(255, 255, 255, 0.7);
 }
 
-.journal.done .journal-fill {
+.journal.tier-1 .journal-fill,
+.journal.tier-2 .journal-fill {
+  height: 2px;
+  top: -0.5px;
+}
+
+.journal.tier-3 .journal-fill {
   background: var(--spectrum);
   background-size: 200% 100%;
   animation: flow 6s linear infinite;
@@ -537,7 +537,22 @@ textarea {
   text-align: right;
 }
 
-.journal.done .journal-count {
+.journal-burst {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -3px;
+  height: 7px;
+  border-radius: 7px;
+  transform-origin: left;
+  background: var(--spectrum);
+  filter: blur(4px);
+  pointer-events: none;
+}
+
+.journal.tier-1 .journal-count,
+.journal.tier-2 .journal-count,
+.journal.tier-3 .journal-count {
   color: var(--fg-2);
 }
 
@@ -1176,16 +1191,101 @@ li.done .check-title {
   margin: 6px 0;
 }
 
-.resting {
+.view-toggle {
   display: flex;
-  align-items: center;
-  gap: 16px;
-  opacity: 0.6;
+  gap: 6px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
-.resting-item {
-  font-size: 13px;
+.view-toggle button {
+  padding: 7px 14px;
+  border-radius: 999px;
   color: var(--muted);
+  border: 1px solid transparent;
+  transition:
+    color 0.2s,
+    border-color 0.2s,
+    background 0.2s;
+}
+
+.view-toggle button:hover {
+  color: var(--fg);
+}
+
+.view-toggle button.on {
+  color: var(--fg);
+  border-color: var(--line-2);
+  background: var(--glass);
+}
+
+.view-count {
+  margin-left: 6px;
+  color: var(--faint);
+}
+
+.check-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.edit-btn {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  color: var(--faint);
+  opacity: 0;
+  transition:
+    opacity 0.2s,
+    color 0.2s,
+    background 0.2s;
+}
+
+.checks li:hover .edit-btn,
+.edit-btn:focus-visible {
+  opacity: 1;
+}
+
+.edit-btn:hover {
+  color: var(--fg);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.checks li.editing {
+  cursor: default;
+}
+
+.checks .check-tools .icon-btn {
+  width: 24px;
+  height: 24px;
+}
+
+.all-done {
+  margin: 10px 0 4px;
+}
+
+.title-input {
+  width: 100%;
+  min-width: 0;
+  padding: 2px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line-2);
+  border-radius: 0;
+  outline: none;
+  background: transparent;
+}
+
+.title-input:focus {
+  border-bottom-color: var(--fg-2);
+}
+
+.task-title.editable {
+  text-align: left;
+  cursor: text;
 }
 
 /* ───────── review ───────── */

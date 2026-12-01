@@ -1,10 +1,10 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
-import type { Task } from '../../../shared/types'
+import { DIFFICULTY_STEPS, type Task } from '../../../shared/types'
 import { useEnergy } from '../lib/scene'
-import { Button, SUBMIT_KEYS, Label, Pips, Rise, Scale, Screen, Steps, ease, useSubmitKey } from '../components/ui'
+import { Button, SUBMIT_KEYS, Label, Pips, Rise, Scale, Screen, Steps, TitleInput, ease, useSubmitKey } from '../components/ui'
 import { daysBetween } from '../lib/date'
-import { load, projectById, tasksFor, useStore, workingOrder } from '../lib/store'
+import { DEFAULT_DIFFICULTY, byDifficulty, load, nextDifficulty, projectById, tasksFor, useStore, workingOrder } from '../lib/store'
 import { uid } from '../lib/text'
 
 /** For each working project, hardest first: what specifically gets done today. */
@@ -17,16 +17,18 @@ export function Plan({ date }: { date: string }) {
   const project = projectById(data, id)!
   const pd = day.projects[id]
   const tasks = tasksFor(day, id)
-  const pool = data.backlog.filter((t) => t.projectId === id)
+  const pool = byDifficulty(data.backlog.filter((t) => t.projectId === id))
   const last = cursor >= order.length - 1
 
   const [title, setTitle] = useState('')
-  const [diff, setDiff] = useState(3)
+  const [diff, setDiff] = useState(DEFAULT_DIFFICULTY)
+  const [editing, setEditing] = useState<string | null>(null)
   const [showNote, setShowNote] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   useEffect(() => {
     setTitle('')
     setShowNote(false)
+    setEditing(null)
     input.current?.focus()
   }, [id])
 
@@ -49,11 +51,12 @@ export function Plan({ date }: { date: string }) {
 
   const dismiss = (t: Task) => update((d) => void (d.backlog = d.backlog.filter((b) => b.id !== t.id)))
   const remove = (t: Task) => update((d) => void (d.days[date].tasks = d.days[date].tasks.filter((x) => x.id !== t.id)))
-  const cycle = (t: Task) =>
+  const edit = (t: Task, fn: (x: Task) => void) =>
     update((d) => {
       const x = d.days[date].tasks.find((y) => y.id === t.id)
-      if (x) x.difficulty = (x.difficulty % 5) + 1
+      if (x) fn(x)
     })
+  const cycle = (t: Task) => edit(t, (x) => (x.difficulty = nextDifficulty(x.difficulty)))
 
   const go = (dir: 1 | -1) =>
     update((d) => {
@@ -123,13 +126,14 @@ export function Plan({ date }: { date: string }) {
                   e.preventDefault()
                   add()
                 }
-                if (e.altKey && /^Digit[1-5]$/.test(e.code)) {
+                const n = e.altKey && /^Digit\d$/.test(e.code) ? Number(e.code.slice(5)) || 10 : null
+                if (n !== null && DIFFICULTY_STEPS.includes(n)) {
                   e.preventDefault()
-                  setDiff(Number(e.code.slice(5)))
+                  setDiff(n)
                 }
               }}
             />
-            <Scale label="Difficulty" value={diff} onChange={setDiff} size="sm" />
+            <Scale label="Difficulty" value={diff} onChange={setDiff} size="sm" steps={DIFFICULTY_STEPS} />
           </Rise>
 
           <ul className="tasks">
@@ -145,7 +149,21 @@ export function Plan({ date }: { date: string }) {
                   className="task"
                 >
                   <span className="task-bar" />
-                  <span className="task-title">{t.title}</span>
+                  {editing === t.id ? (
+                    <TitleInput
+                      className="task-title"
+                      value={t.title}
+                      onCommit={(title) => {
+                        edit(t, (x) => (x.title = title))
+                        setEditing(null)
+                      }}
+                      onCancel={() => setEditing(null)}
+                    />
+                  ) : (
+                    <button className="task-title editable" onClick={() => setEditing(t.id)} title="Edit">
+                      {t.title}
+                    </button>
+                  )}
                   <span className="mono age">{t.createdOn < date ? `${daysBetween(t.createdOn, date)}d` : ''}</span>
                   <button className="pips-btn" onClick={() => cycle(t)} title="Change difficulty">
                     <Pips n={t.difficulty} />

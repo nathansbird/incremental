@@ -4,10 +4,10 @@ A daily operating system for working across several projects. Desktop app for ma
 
 ## The day
 
-1. **Center.** One project at a time: name, description, thesis. Read what you wrote last time (you can't skip it). Decide whether you're working on it today. If you are, rate urgency and difficulty. Write at least 100 words.
-2. **Plan.** For each project you're working on, hardest first, write today's action items and give each one a difficulty. Carried-over items sit in a pool you can pull from. Nothing gets added automatically.
+1. **Center.** One project at a time: name, description, thesis. Read what you wrote last time (you can't skip it). Decide whether you're working on it today. If you are, rate urgency and difficulty (1, 2, 5 or 10). Write at least 30 words; 50 is the aim, 100 gets a celebration.
+2. **Plan.** For each project you're working on, hardest first, write today's action items and give each one a difficulty (1, 2, 5 or 10). Carried-over items sit in a pool you can pull from. Nothing gets added automatically.
 3. **Brief.** Where your effort is going (by difficulty points), and how heavy today is compared with your recent average.
-4. **Today.** Check things off.
+4. **Today.** Check things off, hardest first. Finished tasks move to the Completed view.
 5. **Review.** Reread the morning, write the night entry, decide what carries over and what gets dropped, and rate each project on Planning, Alignment and Satisfaction.
 6. **Reveal.** Claude scores the day from −0.5% (failure) to +1% (perfect). Your index starts at 1.0000 and compounds.
 
@@ -23,6 +23,18 @@ npm run web        # renderer only, in a browser at :5199 (localStorage + local 
 ```
 
 On first launch the app asks for a Postgres connection string. Migrate the database first.
+
+## Release
+
+`npm run release` publishes the version in `package.json`. It checks that you're on a clean `main` that matches `origin/main` and that the tag doesn't exist yet. Then it builds both DMGs (Apple silicon and Intel), signs them with your Developer ID certificate, notarizes and staples the apps and DMGs, checks them with Gatekeeper, pushes the tag, and uploads both DMGs to a **draft** GitHub release with generated notes. You edit the notes and publish it on GitHub.
+
+Notarization uses a notarytool keychain profile. Create it once (it asks for an Apple ID, an app-specific password and the team ID, or an App Store Connect API key):
+
+```bash
+xcrun notarytool store-credentials incremental
+```
+
+Set `APPLE_KEYCHAIN_PROFILE` to use a different profile name. `npm run release -- --check` runs only the preflight checks.
 
 ## Migrations
 

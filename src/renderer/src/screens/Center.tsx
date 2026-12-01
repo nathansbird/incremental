@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
-import { MIN_MORNING_WORDS } from '../../../shared/types'
+import { DIFFICULTY_STEPS, WORDS } from '../../../shared/types'
 import { useEnergy } from '../lib/scene'
 import { Button, SUBMIT_KEYS, Display, Journal, Label, Rise, Scale, Screen, Steps, ease, useSubmitKey } from '../components/ui'
 import { relativeLabel } from '../lib/date'
@@ -8,8 +8,6 @@ import { previousEntry, projectById, useStore } from '../lib/store'
 import { wordCount } from '../lib/text'
 
 type Stage = 'read' | 'decide'
-
-const STEPS = [1, 3, 5, 10]
 
 /** Morning: one project at a time. Read what you wrote last, then decide and write in one card. */
 export function Center({ date }: { date: string }) {
@@ -32,7 +30,7 @@ export function Center({ date }: { date: string }) {
   const set = (fn: (p: typeof pd) => void) => update((d) => fn(d.days[date].projects[id]))
 
   const decided = pd.working === false || (pd.working === true && pd.urgency !== null && pd.difficulty !== null)
-  const wrote = wordCount(pd.morning) >= MIN_MORNING_WORDS
+  const wrote = wordCount(pd.morning) >= WORDS.required
   const ready = stage === 'decide' && decided && (pd.working === false || wrote)
   const last = cursor >= order.length - 1
 
@@ -54,7 +52,7 @@ export function Center({ date }: { date: string }) {
 
   return (
     <Screen className={`center ${stage === 'decide' && chosen ? 'compact' : ''}`}>
-      <Steps total={order.length} index={cursor} count={false} />
+      <Steps total={order.length} index={cursor} />
 
       <AnimatePresence mode="wait">
         <motion.div
@@ -138,15 +136,15 @@ export function Center({ date }: { date: string }) {
                                 exit={{ opacity: 0, height: 0 }}
                                 transition={{ duration: 0.45, ease }}
                               >
-                                <Scale label="Urgency" value={pd.urgency} onChange={(n) => set((p) => (p.urgency = n))} steps={STEPS} />
-                                <Scale label="Difficulty" value={pd.difficulty} onChange={(n) => set((p) => (p.difficulty = n))} steps={STEPS} />
+                                <Scale label="Urgency" value={pd.urgency} onChange={(n) => set((p) => (p.urgency = n))} steps={DIFFICULTY_STEPS} />
+                                <Scale label="Difficulty" value={pd.difficulty} onChange={(n) => set((p) => (p.difficulty = n))} steps={DIFFICULTY_STEPS} />
                               </motion.div>
                             )}
                           </AnimatePresence>
                           <Journal
                             value={pd.morning}
                             onChange={(v) => set((p) => (p.morning = v))}
-                            min={pd.working ? MIN_MORNING_WORDS : undefined}
+                            goals={pd.working ? WORDS : undefined}
                             autoFocus={pd.working === false}
                             placeholder={pd.working ? "What are your thoughts on today's work?" : 'Optional thoughts to add'}
                           />

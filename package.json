@@ -1,7 +1,7 @@
 {
   "name": "incremental",
   "productName": "Incremental",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "A daily operating system for working across projects.",
   "main": "out/main/index.js",
@@ -12,7 +12,8 @@
     "web": "vite --config vite.web.config.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "migrate": "node --env-file-if-exists=.env scripts/migrate.mjs",
-    "dist": "electron-vite build && electron-builder --mac"
+    "dist": "electron-vite build && electron-builder --mac",
+    "release": "node scripts/release.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

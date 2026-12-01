@@ -195,7 +195,8 @@
 }
 
 :root[data-look='daylight'] .icon-btn:hover,
-:root[data-look='daylight'] .pips-btn:hover {
+:root[data-look='daylight'] .pips-btn:hover,
+:root[data-look='daylight'] .edit-btn:hover {
   background: rgb(var(--ink) / 0.08);
 }
 
@@ -229,15 +230,13 @@
 /* ───────── journal ───────── */
 
 :root[data-look='daylight'] .journal textarea {
-  font-family: var(--serif);
-  font-size: 25px;
-  line-height: 1.5;
-  letter-spacing: 0;
+  font-size: 19px;
+  line-height: 1.65;
   caret-color: var(--fg);
 }
 
 :root[data-look='daylight'] .review .journal textarea {
-  font-size: 22px;
+  font-size: 17px;
 }
 
 :root[data-look='daylight'] .journal-fill,
@@ -245,7 +244,7 @@
   background: rgb(var(--ink) / 0.8);
 }
 
-:root[data-look='daylight'] .journal.done .journal-fill {
+:root[data-look='daylight'] .journal.tier-3 .journal-fill {
   background: var(--spectrum);
   background-size: 200% 100%;
   box-shadow: 0 0 14px rgb(var(--ink) / 0.35);
@@ -265,10 +264,8 @@
 
 :root[data-look='daylight'] .note,
 :root[data-look='daylight'] .morning {
-  font-family: var(--serif);
-  font-style: italic;
-  font-size: 19px;
-  line-height: 1.5;
+  font-size: 16px;
+  line-height: 1.65;
   color: var(--fg-2);
 }
 
@@ -299,10 +296,6 @@
 :root[data-look='daylight'] .center.compact .choice-opt {
   height: 64px;
   border-radius: 20px;
-  font-size: 22px;
-}
-
-:root[data-look='daylight'] .morning-card .journal textarea {
   font-size: 22px;
 }
 
@@ -478,10 +471,6 @@
 :root[data-look='daylight'] li.done .check-title {
   color: var(--faint);
   text-decoration-color: rgb(var(--ink) / 0.3);
-}
-
-:root[data-look='daylight'] .resting {
-  opacity: 0.75;
 }
 
 /* ───────── review ───────── */

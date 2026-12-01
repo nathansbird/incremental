@@ -1,5 +1,6 @@
-import { animate, motion, useMotionValue, useTransform } from 'framer-motion'
+import { AnimatePresence, animate, motion, useMotionValue, useTransform } from 'framer-motion'
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
+import { DIFFICULTY_STEPS, WORDS } from '../../../shared/types'
 import { Headline } from '../daylight/Backdrop'
 import { wordCount } from '../lib/text'
 
@@ -128,34 +129,92 @@ export function Scale({
   )
 }
 
-/** Five small pips — read-only difficulty glyph. */
+/** One pip per difficulty step, lit up to `n`. Read-only glyph. */
 export function Pips({ n }: { n: number }) {
   return (
     <span className="pips" aria-label={`difficulty ${n}`}>
-      {[1, 2, 3, 4, 5].map((i) => (
-        <i key={i} className={i <= n ? 'on' : ''} />
+      {DIFFICULTY_STEPS.map((step) => (
+        <i key={step} className={step <= n ? 'on' : ''} />
       ))}
     </span>
   )
 }
 
-/** Auto-growing textarea with a word threshold drawn as a filling hairline. */
+/** Single-line editor for a title. Enter or blur commits, Escape cancels; an empty title is never committed. */
+export function TitleInput({
+  value,
+  onCommit,
+  onCancel,
+  className = ''
+}: {
+  value: string
+  onCommit: (s: string) => void
+  onCancel: () => void
+  className?: string
+}) {
+  const [draft, setDraft] = useState(value)
+  const settled = useRef(false)
+  const settle = (fn: () => void) => {
+    if (settled.current) return
+    settled.current = true
+    fn()
+  }
+  const commit = () => {
+    const t = draft.trim()
+    settle(() => (t && t !== value ? onCommit(t) : onCancel()))
+  }
+  return (
+    <input
+      className={`title-input ${className}`.trim()}
+      autoFocus
+      value={draft}
+      onChange={(e) => setDraft(e.target.value)}
+      onFocus={(e) => e.currentTarget.select()}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' && !e.metaKey && !e.ctrlKey) {
+          e.preventDefault()
+          e.currentTarget.blur()
+        }
+        if (e.key === 'Escape') {
+          e.preventDefault()
+          settle(onCancel)
+        }
+      }}
+    />
+  )
+}
+
+type Goals = typeof WORDS
+
+/** 0 below the requirement, 1 once met, 2 at the encouraged count, 3 at the celebrated one. */
+const tierOf = (words: number, g: Goals): number =>
+  words >= g.celebrated ? 3 : words >= g.encouraged ? 2 : words >= g.required ? 1 : 0
+
+/** Auto-growing textarea. The hairline fills toward the next word target and celebrates the last one. */
 export function Journal({
   value,
   onChange,
-  min,
+  goals,
   placeholder,
   autoFocus
 }: {
   value: string
   onChange: (s: string) => void
-  min?: number
+  goals?: Goals
   placeholder?: string
   autoFocus?: boolean
 }) {
   const ref = useRef<HTMLTextAreaElement>(null)
   const words = wordCount(value)
-  const done = min !== undefined && words >= min
+  const tier = goals ? tierOf(words, goals) : 0
+  const target = goals ? [goals.required, goals.encouraged, goals.celebrated, goals.celebrated][tier] : 0
+  const prevTier = useRef(tier)
+  const [bursts, setBursts] = useState(0)
+  useEffect(() => {
+    if (tier === 3 && prevTier.current < 3) setBursts((b) => b + 1)
+    prevTier.current = tier
+  }, [tier])
   useLayoutEffect(() => {
     const el = ref.current
     if (!el) return
@@ -163,7 +222,7 @@ export function Journal({
     el.style.height = `${Math.max(140, el.scrollHeight)}px`
   }, [value])
   return (
-    <div className={`journal ${done ? 'done' : ''}`}>
+    <div className={`journal tier-${tier}`}>
       <textarea
         ref={ref}
         value={value}
@@ -172,16 +231,36 @@ export function Journal({
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
       />
-      {min !== undefined && (
+      {goals && (
         <div className="journal-foot">
           <div className="journal-line">
             <motion.div
               className="journal-fill"
-              animate={{ width: `${Math.min(100, (words / min) * 100)}%` }}
+              animate={{ width: `${Math.min(100, (words / target) * 100)}%` }}
               transition={{ duration: 0.5, ease }}
             />
+            {bursts > 0 && (
+              <motion.div
+                key={bursts}
+                className="journal-burst"
+                initial={{ opacity: 1, scaleX: 0.2 }}
+                animate={{ opacity: 0, scaleX: 1.15 }}
+                transition={{ duration: 1.4, ease }}
+              />
+            )}
           </div>
-          <span className="mono journal-count">{done ? words : `${words} / ${min}`}</span>
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.span
+              key={tier}
+              className="mono journal-count"
+              initial={tier === 3 ? { opacity: 0, scale: 1.6 } : { opacity: 0, y: 4 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={tier === 3 ? { type: 'spring', stiffness: 380, damping: 14 } : { duration: 0.25, ease }}
+            >
+              {tier === 3 ? `${words} words` : tier === 1 ? `${words} / ${target}, keep going` : `${words} / ${target}`}
+            </motion.span>
+          </AnimatePresence>
         </div>
       )}
     </div>
@@ -189,7 +268,7 @@ export function Journal({
 }
 
 /** Segmented progress for multi-step flows. */
-export function Steps({ total, index, count = true }: { total: number; index: number; count?: boolean }) {
+export function Steps({ total, index }: { total: number; index: number }) {
   return (
     <div className="steps">
       {Array.from({ length: total }).map((_, i) => (
@@ -202,11 +281,6 @@ export function Steps({ total, index, count = true }: { total: number; index: nu
           />
         </div>
       ))}
-      {count && (
-        <span className="mono steps-count">
-          {String(Math.min(index + 1, total)).padStart(2, '0')} / {String(total).padStart(2, '0')}
-        </span>
-      )}
     </div>
   )
 }

@@ -15,7 +15,7 @@ export interface Task {
   id: string
   projectId: string
   title: string
-  /** 1–5 */
+  /** one of DIFFICULTY_STEPS */
   difficulty: number
   done: boolean
   /** ISO date the task was first written */
@@ -127,5 +127,8 @@ export interface Bridge {
 }
 
 export const DEFAULT_MODEL = 'claude-opus-5-5'
-export const MIN_MORNING_WORDS = 100
-export const MIN_NIGHT_WORDS = 30
+/** Urgency and difficulty, for projects and tasks alike. */
+export const DIFFICULTY_STEPS = [1, 2, 5, 10]
+
+/** Journal word targets: required to continue, encouraged, celebrated. */
+export const WORDS = { required: 30, encouraged: 50, celebrated: 100 }
