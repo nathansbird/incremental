@@ -1,13 +1,14 @@
-import type { Bridge, Data, KeyStatus } from '../../../shared/types'
+import type { Bridge, Data, DbStatus, KeyStatus } from '../../../shared/types'
 import { localScore } from '../../../shared/score'
 
 declare global {
   interface Window {
-    collide?: Bridge
+    incremental?: Bridge
   }
 }
 
-const KEY = 'collide-os:data'
+const KEY = 'incremental:data'
+const browserDb: DbStatus = { configured: true, source: 'browser', host: 'localStorage (browser preview)' }
 
 /** Browser fallback: localStorage + the local scorer. Used by `npm run web`. */
 const web: Bridge = {
@@ -27,6 +28,12 @@ const web: Bridge = {
       /* storage unavailable — keep running in memory */
     }
   },
+  async dbStatus() {
+    return browserDb
+  },
+  async setDb() {
+    return browserDb
+  },
   async keyStatus(): Promise<KeyStatus> {
     return { hasKey: false, source: null }
   },
@@ -36,11 +43,11 @@ const web: Bridge = {
   async score(req) {
     await new Promise((r) => setTimeout(r, 1400))
     return localScore(req)
-  },
-  async dataLocation() {
-    return 'localStorage (browser preview)'
-  },
-  async revealData() {}
+  }
 }
 
-export const bridge: Bridge = window.collide ?? web
+export const bridge: Bridge = window.incremental ?? web
+
+/** Electron wraps errors thrown in main as "Error invoking remote method 'x': Error: …". */
+export const errorText = (err: unknown): string =>
+  (err instanceof Error ? err.message : String(err)).replace(/^Error invoking remote method '[^']+': (\w*Error: )?/, '')

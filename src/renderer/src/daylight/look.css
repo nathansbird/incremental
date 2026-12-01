@@ -17,7 +17,7 @@
   --card: rgb(var(--paper) / 0.34);
   --card-edge: rgb(var(--ink) / 0.14);
   --card-shadow: 0 30px 80px -40px rgb(0 0 0 / 0.7);
-  --accent: color-mix(in srgb, var(--project) 70%, #ffd9a8);
+  --c: rgb(var(--ink));
   --up: #8cf0b9;
   --down: #ff9aa5;
   --spectrum: linear-gradient(90deg, #ffb37a, #ffd9a0, #fff3dd, #ffd9a0, #ffb37a);
@@ -40,7 +40,7 @@
   --card: rgb(var(--paper) / 0.42);
   --card-edge: rgb(255 255 255 / 0.7);
   --card-shadow: 0 30px 70px -36px rgb(30 60 110 / 0.45), 0 2px 6px -2px rgb(30 60 110 / 0.12);
-  --accent: color-mix(in srgb, var(--project) 80%, #16182a);
+  --c: rgb(var(--ink));
   --up: #0b7d4c;
   --down: #c22f47;
   --spectrum: linear-gradient(90deg, #16182a, #3c4466, #16182a);
@@ -102,7 +102,12 @@
 }
 
 :root[data-look='daylight'] .hero .display {
-  justify-content: center;
+  justify-content: flex-start;
+  transition: font-size 0.6s var(--ease);
+}
+
+:root[data-look='daylight'] .center.compact .hero .display {
+  font-size: clamp(44px, 5.4vw, 72px);
 }
 
 :root[data-look='daylight'] .title {
@@ -113,7 +118,7 @@
   line-height: 1.05;
 }
 
-:root[data-look='daylight'] .thesis {
+:root[data-look='daylight'] .description {
   font-family: var(--serif);
   font-style: italic;
   font-size: 27px;
@@ -121,14 +126,12 @@
   letter-spacing: -0.005em;
   font-weight: 400;
   color: var(--fg-2);
-  max-width: 32ch;
 }
 
-:root[data-look='daylight'] .lede {
-  font-family: var(--serif);
-  font-style: italic;
-  font-size: 24px;
-  line-height: 1.35;
+:root[data-look='daylight'] .thesis {
+  font-size: 18px;
+  line-height: 1.6;
+  color: var(--fg-2);
 }
 
 :root[data-look='daylight'] .label {
@@ -198,22 +201,6 @@
 
 /* ───────── small parts ───────── */
 
-:root[data-look='daylight'] .logo {
-  background: rgb(var(--paper) / 0.4);
-  backdrop-filter: blur(18px) saturate(1.4);
-  box-shadow:
-    inset 0 0 0 1px rgb(var(--ink) / 0.16),
-    inset 0 1px 0 rgb(255 255 255 / 0.25),
-    0 18px 60px -16px var(--c);
-}
-
-:root[data-look='daylight'] .logo span {
-  font-family: var(--serif);
-  font-weight: 400;
-  font-size: 1.15em;
-  letter-spacing: -0.02em;
-}
-
 :root[data-look='daylight'] .step {
   background: rgb(var(--ink) / 0.16);
 }
@@ -228,7 +215,7 @@
 
 :root[data-look='daylight'] .seg.on::after {
   background: var(--c);
-  box-shadow: 0 4px 18px -4px var(--c);
+  box-shadow: 0 4px 18px -4px rgb(var(--ink) / 0.5);
 }
 
 :root[data-look='daylight'] .pips i {
@@ -246,7 +233,7 @@
   font-size: 25px;
   line-height: 1.5;
   letter-spacing: 0;
-  caret-color: var(--accent);
+  caret-color: var(--fg);
 }
 
 :root[data-look='daylight'] .review .journal textarea {
@@ -302,11 +289,21 @@
 
 :root[data-look='daylight'] .choice-opt.on {
   color: var(--fg);
-  border-color: var(--c);
-  background: color-mix(in srgb, var(--c) 26%, rgb(var(--paper) / 0.3));
+  border-color: rgb(var(--ink) / 0.9);
+  background: rgb(var(--ink) / 0.16);
   box-shadow:
-    0 0 0 1px var(--c),
-    0 24px 70px -20px var(--c);
+    0 0 0 1px rgb(var(--ink) / 0.9),
+    0 24px 70px -24px rgb(var(--ink) / 0.5);
+}
+
+:root[data-look='daylight'] .center.compact .choice-opt {
+  height: 64px;
+  border-radius: 20px;
+  font-size: 22px;
+}
+
+:root[data-look='daylight'] .morning-card .journal textarea {
+  font-size: 22px;
 }
 
 :root[data-look='daylight'] .choice-opt.on.off {
@@ -318,6 +315,7 @@
 /* ───────── forms ───────── */
 
 :root[data-look='daylight'] .name-input:focus,
+:root[data-look='daylight'] .description-input:focus,
 :root[data-look='daylight'] .thesis-input:focus,
 :root[data-look='daylight'] .field:focus,
 :root[data-look='daylight'] .composer input:focus,
@@ -345,7 +343,6 @@
   backdrop-filter: blur(24px) saturate(1.3);
 }
 
-:root[data-look='daylight'] .logo-drop:hover,
 :root[data-look='daylight'] .pool-item:hover {
   border-color: rgb(var(--ink) / 0.5);
 }
@@ -418,10 +415,6 @@
   color: var(--muted);
 }
 
-:root[data-look='daylight'] .swatch {
-  border-radius: 50%;
-}
-
 /* ───────── today ───────── */
 
 :root[data-look='daylight'] .today-progress .big {
@@ -471,11 +464,11 @@
   background: var(--c);
   box-shadow:
     inset 0 0 0 1.5px var(--c),
-    0 6px 16px -4px var(--c);
+    0 6px 16px -4px rgb(var(--ink) / 0.5);
 }
 
 :root[data-look='daylight'] .check path {
-  stroke: #fff;
+  stroke: rgb(var(--paper));
 }
 
 :root[data-look='daylight'] .check-title {

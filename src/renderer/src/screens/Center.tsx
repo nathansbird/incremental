@@ -2,15 +2,16 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
 import { MIN_MORNING_WORDS } from '../../../shared/types'
 import { useEnergy } from '../lib/scene'
-import { Button, Display, Journal, Label, Logo, Rise, Scale, Screen, Steps, ease, useSubmitKey } from '../components/ui'
+import { Button, SUBMIT_KEYS, Display, Journal, Label, Rise, Scale, Screen, Steps, ease, useSubmitKey } from '../components/ui'
 import { relativeLabel } from '../lib/date'
-import { slotColor } from '../lib/palette'
 import { previousEntry, projectById, useStore } from '../lib/store'
 import { wordCount } from '../lib/text'
 
-type Stage = 'read' | 'decide' | 'write'
+type Stage = 'read' | 'decide'
 
-/** Morning: one project at a time. Read what you wrote last, decide, write. */
+const STEPS = [1, 3, 5, 10]
+
+/** Morning: one project at a time. Read what you wrote last, then decide and write in one card. */
 export function Center({ date }: { date: string }) {
   const { data, update } = useStore()
   const day = data.days[date]
@@ -20,24 +21,23 @@ export function Center({ date }: { date: string }) {
   const project = projectById(data, id)!
   const pd = day.projects[id]
   const prev = previousEntry(data, date, id)
-  const color = slotColor(project.slot)
 
-  const decided = pd.working === false || (pd.working === true && pd.urgency !== null && pd.difficulty !== null)
-  // resume where the day was left: a half-made decision goes back to deciding
-  const initial: Stage = prev && !pd.readYesterday ? 'read' : decided ? 'write' : 'decide'
+  const initial: Stage = prev && !pd.readYesterday ? 'read' : 'decide'
   const [stage, setStage] = useState<Stage>(initial)
   useEffect(() => setStage(initial), [id]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEnergy(stage === 'write' ? 0.28 : 0.62)
+  const chosen = pd.working !== null
+  useEnergy(chosen ? 0.28 : 0.62)
 
   const set = (fn: (p: typeof pd) => void) => update((d) => fn(d.days[date].projects[id]))
 
+  const decided = pd.working === false || (pd.working === true && pd.urgency !== null && pd.difficulty !== null)
   const wrote = wordCount(pd.morning) >= MIN_MORNING_WORDS
+  const ready = stage === 'decide' && decided && (pd.working === false || wrote)
   const last = cursor >= order.length - 1
 
   const advance = () => {
-    if (stage === 'decide' && decided) return setStage('write')
-    if (stage !== 'write' || !wrote) return
+    if (!ready) return
     update((d) => {
       const dd = d.days[date]
       if (!last) {
@@ -50,11 +50,11 @@ export function Center({ date }: { date: string }) {
     })
   }
 
-  useSubmitKey(advance, (stage === 'decide' && decided) || (stage === 'write' && wrote))
+  useSubmitKey(advance, ready)
 
   return (
-    <Screen className="center">
-      <Steps total={order.length} index={cursor} colors={order.map((pid) => slotColor(projectById(data, pid)!.slot))} />
+    <Screen className={`center ${stage === 'decide' && chosen ? 'compact' : ''}`}>
+      <Steps total={order.length} index={cursor} count={false} />
 
       <AnimatePresence mode="wait">
         <motion.div
@@ -67,11 +67,13 @@ export function Center({ date }: { date: string }) {
         >
           <header className="hero">
             <Rise i={0}>
-              <Logo project={project} size={88} />
-            </Rise>
-            <Rise i={1}>
               <Display>{project.name}</Display>
             </Rise>
+            {project.description && (
+              <Rise i={1}>
+                <p className="description">{project.description}</p>
+              </Rise>
+            )}
             <Rise i={2}>
               <p className="thesis">{project.thesis}</p>
             </Rise>
@@ -93,7 +95,7 @@ export function Center({ date }: { date: string }) {
                   night={prev.pd.night}
                   onDone={() => {
                     set((p) => (p.readYesterday = true))
-                    setStage(decided ? 'write' : 'decide')
+                    setStage('decide')
                   }}
                 />
               )}
@@ -101,11 +103,7 @@ export function Center({ date }: { date: string }) {
               {stage === 'decide' && (
                 <div className="decide">
                   <div className="choice">
-                    <button
-                      className={`choice-opt ${pd.working === true ? 'on' : ''}`}
-                      style={{ ['--c' as string]: color }}
-                      onClick={() => set((p) => (p.working = true))}
-                    >
+                    <button className={`choice-opt ${pd.working === true ? 'on' : ''}`} onClick={() => set((p) => (p.working = true))}>
                       Working on it
                     </button>
                     <button
@@ -122,47 +120,45 @@ export function Center({ date }: { date: string }) {
                     </button>
                   </div>
                   <AnimatePresence>
-                    {pd.working && (
+                    {chosen && (
                       <motion.div
-                        className="scales"
+                        className="morning-card-wrap"
                         initial={{ opacity: 0, height: 0 }}
                         animate={{ opacity: 1, height: 'auto' }}
                         exit={{ opacity: 0, height: 0 }}
                         transition={{ duration: 0.5, ease }}
                       >
-                        <Scale label="Urgency" value={pd.urgency} onChange={(n) => set((p) => (p.urgency = n))} color={color} />
-                        <Scale label="Difficulty" value={pd.difficulty} onChange={(n) => set((p) => (p.difficulty = n))} color={color} />
+                        <div className="project-form morning-card">
+                          <AnimatePresence initial={false}>
+                            {pd.working && (
+                              <motion.div
+                                className="scales"
+                                initial={{ opacity: 0, height: 0 }}
+                                animate={{ opacity: 1, height: 'auto' }}
+                                exit={{ opacity: 0, height: 0 }}
+                                transition={{ duration: 0.45, ease }}
+                              >
+                                <Scale label="Urgency" value={pd.urgency} onChange={(n) => set((p) => (p.urgency = n))} steps={STEPS} />
+                                <Scale label="Difficulty" value={pd.difficulty} onChange={(n) => set((p) => (p.difficulty = n))} steps={STEPS} />
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
+                          <Journal
+                            value={pd.morning}
+                            onChange={(v) => set((p) => (p.morning = v))}
+                            min={pd.working ? MIN_MORNING_WORDS : undefined}
+                            autoFocus={pd.working === false}
+                            placeholder={pd.working ? "What are your thoughts on today's work?" : 'Optional thoughts to add'}
+                          />
+                          <div className="row end">
+                            <Button onClick={advance} disabled={!ready} hint={SUBMIT_KEYS}>
+                              {last ? (order.some((pid) => day.projects[pid]?.working) ? 'Plan the day' : 'Finish') : 'Next'}
+                            </Button>
+                          </div>
+                        </div>
                       </motion.div>
                     )}
                   </AnimatePresence>
-                  <div className="row end">
-                    <Button onClick={advance} disabled={!decided} hint="⌘↵">
-                      Continue
-                    </Button>
-                  </div>
-                </div>
-              )}
-
-              {stage === 'write' && (
-                <div className="write">
-                  <div className="row between">
-                    <button className="crumb" onClick={() => setStage('decide')}>
-                      <span className="dot" style={{ background: pd.working ? color : '#555' }} />
-                      {pd.working ? `Working · U${pd.urgency} · D${pd.difficulty}` : 'Not today'}
-                    </button>
-                  </div>
-                  <Journal
-                    value={pd.morning}
-                    onChange={(v) => set((p) => (p.morning = v))}
-                    min={MIN_MORNING_WORDS}
-                    autoFocus
-                    placeholder="How it feels. What's broken. The idea from 3am."
-                  />
-                  <div className="row end">
-                    <Button onClick={advance} disabled={!wrote} hint="⌘↵">
-                      {last ? (order.some((pid) => day.projects[pid]?.working) ? 'Plan the day' : 'Finish') : 'Next'}
-                    </Button>
-                  </div>
                 </div>
               )}
             </motion.section>
@@ -222,7 +218,7 @@ function ReadGate({ label, morning, night, onDone }: { label: string; morning: s
         <div className="dwell">
           <div className="dwell-fill" style={{ animationDuration: `${dwell}ms` }} />
         </div>
-        <Button onClick={onDone} disabled={!ready} variant="ghost" hint="⌘↵">
+        <Button onClick={onDone} disabled={!ready} variant="ghost" hint={SUBMIT_KEYS}>
           Read
         </Button>
       </div>

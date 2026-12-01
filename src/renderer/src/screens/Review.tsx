@@ -1,8 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { MIN_NIGHT_WORDS, type Ratings } from '../../../shared/types'
 import { useEnergy } from '../lib/scene'
-import { Button, Display, Journal, Label, Logo, Pips, Scale, Screen, Steps, ease, useSubmitKey } from '../components/ui'
-import { slotColor } from '../lib/palette'
+import { Button, SUBMIT_KEYS, Display, Journal, Label, Pips, Scale, Screen, Steps, ease, useSubmitKey } from '../components/ui'
 import { moveToBacklog, projectById, tasksFor, useStore, workingOrder } from '../lib/store'
 import { wordCount } from '../lib/text'
 
@@ -46,7 +45,6 @@ export function Review({ date }: { date: string }) {
 
   const project = projectById(data, id)!
   const pd = day.projects[id]
-  const color = slotColor(project.slot)
   const tasks = tasksFor(day, id)
   const last = cursor >= order.length - 1
   const ready = wordCount(pd.night) >= MIN_NIGHT_WORDS && QUESTIONS.every((q) => pd.ratings[q.key] !== null)
@@ -69,7 +67,7 @@ export function Review({ date }: { date: string }) {
 
   return (
     <Screen className="review">
-      <Steps total={order.length} index={cursor} colors={order.map((pid) => slotColor(projectById(data, pid)!.slot))} />
+      <Steps total={order.length} index={cursor} />
       <AnimatePresence mode="wait">
         <motion.div
           key={id}
@@ -80,7 +78,6 @@ export function Review({ date }: { date: string }) {
           transition={{ duration: 0.7, ease }}
         >
           <header className="plan-head">
-            <Logo project={project} size={56} />
             <div>
               <h2 className="title">{project.name}</h2>
               <div className="meta mono">
@@ -99,7 +96,7 @@ export function Review({ date }: { date: string }) {
               <ul className="review-tasks">
                 {tasks.map((t) => (
                   <li key={t.id} className={t.done ? 'done' : ''}>
-                    <button className="check" style={{ ['--c' as string]: color }} onClick={() => setTask(t.id, (x) => (x.done = !x.done))}>
+                    <button className="check" onClick={() => setTask(t.id, (x) => (x.done = !x.done))}>
                       {t.done && (
                         <svg viewBox="0 0 16 16">
                           <path d="M3.5 8.5l3 3 6-7" fill="none" stroke="#000" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
@@ -107,7 +104,7 @@ export function Review({ date }: { date: string }) {
                       )}
                     </button>
                     <span className="check-title">{t.title}</span>
-                    <Pips n={t.difficulty} color={color} />
+                    <Pips n={t.difficulty} />
                     {!t.done && (
                       <div className="fate">
                         <button className={t.fate !== 'drop' ? 'on' : ''} onClick={() => setTask(t.id, (x) => (x.fate = 'carry'))}>
@@ -135,7 +132,7 @@ export function Review({ date }: { date: string }) {
                     onChange={(n) => set((p) => (p.ratings[q.key] = n))}
                     low={q.low}
                     high={q.high}
-                    color={color}
+                   
                   />
                 ))}
               </div>
@@ -146,7 +143,7 @@ export function Review({ date }: { date: string }) {
             <Button variant="quiet" onClick={back}>
               Back
             </Button>
-            <Button onClick={next} disabled={!ready} hint="⌘↵">
+            <Button onClick={next} disabled={!ready} hint={SUBMIT_KEYS}>
               {last ? 'Score the day' : 'Next'}
             </Button>
           </div>

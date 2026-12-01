@@ -1,10 +1,10 @@
-# Collide OS
+# Incremental
 
 A daily operating system for working across several projects. Desktop app for macOS.
 
 ## The day
 
-1. **Center.** One project at a time: logo, name, thesis. Read what you wrote last time (you can't skip it). Decide whether you're working on it today. If you are, rate urgency and difficulty. Write at least 100 words.
+1. **Center.** One project at a time: name, description, thesis. Read what you wrote last time (you can't skip it). Decide whether you're working on it today. If you are, rate urgency and difficulty. Write at least 100 words.
 2. **Plan.** For each project you're working on, hardest first, write today's action items and give each one a difficulty. Carried-over items sit in a pool you can pull from. Nothing gets added automatically.
 3. **Brief.** Where your effort is going (by difficulty points), and how heavy today is compared with your recent average.
 4. **Today.** Check things off.
@@ -22,6 +22,18 @@ npm run dist       # build a .dmg into release/ (run on a Mac)
 npm run web        # renderer only, in a browser at :5199 (localStorage + local scoring)
 ```
 
+On first launch the app asks for a Postgres connection string. Migrate the database first.
+
+## Migrations
+
+SQL files in `db/migrations/`, applied in order. Each runs in its own transaction and is recorded in `schema_migrations` with a checksum, so editing an applied file is an error: add a new one instead. Put `INCREMENTAL_DATABASE_URL` in `.env` (gitignored) or the environment.
+
+```bash
+npm run migrate              # apply pending migrations
+npm run migrate status       # list applied and pending
+npm run migrate new add_tags # create db/migrations/000N_add_tags.sql
+```
+
 ## Scoring
 
 Add an Anthropic API key in **Settings**. It's encrypted with Electron `safeStorage`, which on macOS uses a key held in the Keychain. You can also set `ANTHROPIC_API_KEY` in the environment instead. The default model is `claude-opus-5-5`, and you can change it in Settings. Server-side refusal fallback is enabled.
@@ -30,13 +42,13 @@ Without a key, or if the API call fails, the app scores the day locally from com
 
 ## Data
 
-Everything lives in one JSON file, `~/Library/Application Support/Collide OS/collide-os.json`, with one snapshot a day in `backups/`. **Settings → Show in Finder / Export.**
+Everything lives in Postgres (schema in `db/migrations/`). The connection string is pasted once on launch and stored encrypted with `safeStorage`, like the API key; `INCREMENTAL_DATABASE_URL` in the environment overrides it. The renderer keeps the whole document in memory, and the main process writes only the rows that changed, in one transaction. Failed saves show **unsaved** in the top bar and retry every few seconds. **Settings** has Export (JSON) and Disconnect.
 
 ## Layout
 
 ```
-src/main       Electron main: window, persistence, key storage, Claude scorer
-src/preload    contextBridge → window.collide
+src/main       Electron main: window, Postgres persistence (db.ts), secret storage, Claude scorer
+src/preload    contextBridge, exposes window.incremental
 src/shared     data model, local scorer, index math
 src/renderer   React UI; daylight/ is the sky (WebGL backdrop + theme), bits/ holds vendored React Bits components
 ```

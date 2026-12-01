@@ -2,9 +2,8 @@ import { AnimatePresence } from 'framer-motion'
 import { useEffect, useState, type ReactElement } from 'react'
 import { indexSeries } from '../../shared/score'
 import { dateKey } from './lib/date'
-import { slotColor } from './lib/palette'
 import { setScene, type Scene } from './lib/scene'
-import { DataProvider, activeProjects, load, newDay, pendingDay, projectById, sweepAbandoned, useStore, workingOrder } from './lib/store'
+import { DataProvider, activeProjects, load, newDay, pendingDay, sweepAbandoned, useStore } from './lib/store'
 import Backdrop from './daylight/Backdrop'
 import { Brief } from './screens/Brief'
 import { Center } from './screens/Center'
@@ -82,20 +81,9 @@ function Router() {
   // Tell the backdrop where we are. `shown` is the day on screen (a pending one wins).
   const shown = pending ?? day
   const phase = (setup ? 'setup' : overlay ?? (pending?.phase === 'today' ? 'gate' : shown?.phase) ?? 'blank') as Scene['phase']
-  const working = shown ? workingOrder(shown).filter((id) => projectById(data, id)) : []
-  const focusId = !shown
-    ? undefined
-    : phase === 'center'
-      ? shown.order.filter((id) => projectById(data, id))[shown.cursor]
-      : phase === 'plan' || phase === 'review'
-        ? working[Math.min(shown.cursor, working.length - 1)]
-        : undefined
-  const focus = focusId ? projectById(data, focusId) : undefined
   const total = shown ? load(shown.tasks) : 0
   const sceneKey = JSON.stringify({
     phase,
-    color: focus ? slotColor(focus.slot) : null,
-    colors: working.map((id) => slotColor(projectById(data, id)!.slot)),
     progress: total ? load(shown!.tasks.filter((t) => t.done)) / total : 0,
     delta: shown?.score?.delta ?? null
   })
@@ -108,7 +96,7 @@ function Router() {
   return (
     <>
       <nav className={`chrome ${flowing ? 'hushed' : ''}`}>
-        <div className="wordmark mono">collide</div>
+        <div className="wordmark mono">incremental</div>
         {!setup && (
           <div className="chrome-links mono">
             <button onClick={() => setOverlay(overlay === 'history' ? null : 'history')} className={overlay === 'history' ? 'on' : ''}>

@@ -1,48 +1,27 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import type { Project } from '../../../shared/types'
 import { useEnergy } from '../lib/scene'
-import { Button, Display, Label, Logo, Rise, Screen, ease, useSubmitKey } from '../components/ui'
+import { Button, Display, Rise, Screen, SUBMIT_KEYS, ease, useSubmitKey } from '../components/ui'
 import { dateKey } from '../lib/date'
 import { nextSlot } from '../lib/palette'
 import { activeProjects, blankProjectDay, useStore } from '../lib/store'
 import { uid } from '../lib/text'
 
-async function toLogo(file: File): Promise<string> {
-  const url = URL.createObjectURL(file)
-  try {
-    const img = new Image()
-    img.src = url
-    await img.decode()
-    const S = 256
-    const c = document.createElement('canvas')
-    c.width = c.height = S
-    const g = c.getContext('2d')!
-    const w = img.naturalWidth || S
-    const h = img.naturalHeight || S
-    const k = Math.max(S / w, S / h)
-    g.drawImage(img, (S - w * k) / 2, (S - h * k) / 2, w * k, h * k)
-    return c.toDataURL('image/png')
-  } finally {
-    URL.revokeObjectURL(url)
-  }
-}
-
 interface Draft {
   id: string | null
   name: string
+  description: string
   thesis: string
-  logo?: string
 }
 
-const blank: Draft = { id: null, name: '', thesis: '' }
+const blank: Draft = { id: null, name: '', description: '', thesis: '' }
 
 export function Projects({ onDone, setup = false }: { onDone?: () => void; setup?: boolean }) {
   const { data, update } = useStore()
   const projects = activeProjects(data)
   const first = setup
   const [d, setD] = useState<Draft>(blank)
-  const file = useRef<HTMLInputElement>(null)
   useEnergy(0.55)
 
   const valid = d.name.trim().length > 0 && d.thesis.trim().length > 0
@@ -52,14 +31,14 @@ export function Projects({ onDone, setup = false }: { onDone?: () => void; setup
     update((draft) => {
       if (d.id) {
         const p = draft.projects.find((x) => x.id === d.id)
-        if (p) Object.assign(p, { name: d.name.trim(), thesis: d.thesis.trim(), logo: d.logo })
+        if (p) Object.assign(p, { name: d.name.trim(), description: d.description.trim(), thesis: d.thesis.trim() })
         return
       }
       const p: Project = {
         id: uid(),
         name: d.name.trim(),
+        description: d.description.trim(),
         thesis: d.thesis.trim(),
-        logo: d.logo,
         slot: nextSlot(draft.projects.filter((x) => !x.archived).map((x) => x.slot)),
         createdAt: new Date().toISOString()
       }
@@ -88,44 +67,30 @@ export function Projects({ onDone, setup = false }: { onDone?: () => void; setup
         <Rise i={0}>
           <Display>{first ? 'What are you building?' : 'Projects'}</Display>
         </Rise>
-        {first && (
-          <Rise i={1}>
-            <p className="lede">Each one gets a name, a mark, and the reason you're in it at all.</p>
-          </Rise>
-        )}
-
         <Rise i={2} className="project-form">
-          <button className="logo-drop" onClick={() => file.current?.click()} aria-label="Upload logo">
-            {d.logo ? <img src={d.logo} alt="" /> : <span className="mono">logo</span>}
-          </button>
-          <input
-            ref={file}
-            type="file"
-            accept="image/*"
-            hidden
-            onChange={async (e) => {
-              const f = e.target.files?.[0]
-              if (f) setD({ ...d, logo: await toLogo(f) })
-              e.target.value = ''
-            }}
-          />
           <div className="project-fields">
             <input
               className="name-input"
-              placeholder="Name"
+              placeholder="Initiative"
               value={d.name}
               onChange={(e) => setD({ ...d, name: e.target.value })}
               autoFocus
             />
+            <input
+              className="description-input"
+              placeholder="Description"
+              value={d.description}
+              onChange={(e) => setD({ ...d, description: e.target.value })}
+            />
             <textarea
               className="thesis-input"
-              placeholder="Thesis — why you're involved at all"
+              placeholder="Thesis (Imagine your spouse is asking you to drop it. How would you defend it?)"
               rows={3}
               value={d.thesis}
               onChange={(e) => setD({ ...d, thesis: e.target.value })}
             />
             <div className="row gap">
-              <Button onClick={commit} disabled={!valid} hint="⌘↵">
+              <Button onClick={commit} disabled={!valid} hint={SUBMIT_KEYS}>
                 {d.id ? 'Save' : 'Add'}
               </Button>
               {d.id && (
@@ -149,8 +114,7 @@ export function Projects({ onDone, setup = false }: { onDone?: () => void; setup
                 exit={{ opacity: 0, x: -20 }}
                 transition={{ duration: 0.5, ease }}
               >
-                <Logo project={p} size={44} />
-                <div className="project-row-text" onClick={() => setD({ id: p.id, name: p.name, thesis: p.thesis, logo: p.logo })}>
+                <div className="project-row-text" onClick={() => setD({ id: p.id, name: p.name, description: p.description ?? '', thesis: p.thesis })}>
                   <div className="project-row-name">{p.name}</div>
                   <div className="project-row-thesis">{p.thesis}</div>
                 </div>
@@ -169,7 +133,6 @@ export function Projects({ onDone, setup = false }: { onDone?: () => void; setup
             </Button>
           </Rise>
         )}
-        {projects.length === 0 && <Label className="muted center-text">At least one.</Label>}
       </div>
     </Screen>
   )

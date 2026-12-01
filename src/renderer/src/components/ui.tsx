@@ -1,8 +1,6 @@
 import { animate, motion, useMotionValue, useTransform } from 'framer-motion'
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import type { Project } from '../../../shared/types'
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import { Headline } from '../daylight/Backdrop'
-import { slotColor } from '../lib/palette'
 import { wordCount } from '../lib/text'
 
 export const ease = [0.22, 1, 0.36, 1] as const
@@ -35,50 +33,69 @@ export function Button({
   onClick?: () => void
   disabled?: boolean
   variant?: 'primary' | 'ghost' | 'quiet'
-  hint?: string
+  hint?: string[]
   className?: string
 }) {
   return (
     <button className={`btn btn-${variant} ${className}`} onClick={onClick} disabled={disabled}>
       <span>{children}</span>
-      {hint && <kbd>{hint}</kbd>}
+      {hint && (
+        <KbdGroup>
+          {hint.map((k) => (
+            <Kbd key={k}>{k}</Kbd>
+          ))}
+        </KbdGroup>
+      )}
     </button>
   )
+}
+
+export const SUBMIT_KEYS = ['⌘', 'Enter']
+
+export function Kbd({ className = '', ...props }: ComponentProps<'kbd'>) {
+  return <kbd data-slot="kbd" className={`kbd ${className}`.trim()} {...props} />
+}
+
+export function KbdGroup({ className = '', ...props }: ComponentProps<'kbd'>) {
+  return <kbd data-slot="kbd-group" className={`kbd-group ${className}`.trim()} {...props} />
 }
 
 export function Label({ children, className = '' }: { children: ReactNode; className?: string }) {
   return <div className={`label ${className}`}>{children}</div>
 }
 
-/** 1–5 selector. Lit segments build left to right. Number keys work while focused. */
+const ONE_TO_FIVE = [1, 2, 3, 4, 5]
+
+/** Stepped selector (1–5 by default). Lit segments build left to right. Number keys work while focused; 0 picks 10. */
 export function Scale({
   label,
   value,
   onChange,
   low,
   high,
-  color = '#fff',
-  size = 'md'
+  size = 'md',
+  steps = ONE_TO_FIVE
 }: {
   label: string
   value: number | null
   onChange: (n: number) => void
   low?: string
   high?: string
-  color?: string
   size?: 'sm' | 'md'
+  steps?: number[]
 }) {
   const [hover, setHover] = useState<number | null>(null)
   const shown = hover ?? value ?? 0
+  const at = value === null ? -1 : steps.indexOf(value)
   return (
     <div
       className={`scale scale-${size}`}
       tabIndex={0}
       onKeyDown={(e) => {
-        const n = Number(e.key)
-        if (n >= 1 && n <= 5) onChange(n)
-        if (e.key === 'ArrowRight') onChange(Math.min(5, (value ?? 0) + 1))
-        if (e.key === 'ArrowLeft') onChange(Math.max(1, (value ?? 2) - 1))
+        const n = e.key === '0' ? 10 : Number(e.key)
+        if (steps.includes(n)) onChange(n)
+        if (e.key === 'ArrowRight') onChange(steps[Math.min(steps.length - 1, at + 1)])
+        if (e.key === 'ArrowLeft') onChange(steps[Math.max(0, at === -1 ? 0 : at - 1)])
       }}
       role="radiogroup"
       aria-label={label}
@@ -87,15 +104,15 @@ export function Scale({
         <span className="label">{label}</span>
         <span className="scale-val mono">{value ?? '–'}</span>
       </div>
-      <div className="scale-track" onMouseLeave={() => setHover(null)}>
-        {[1, 2, 3, 4, 5].map((n) => (
+      <div className="scale-track" style={{ gridTemplateColumns: `repeat(${steps.length}, 1fr)` }} onMouseLeave={() => setHover(null)}>
+        {steps.map((n, i) => (
           <button
             key={n}
             role="radio"
             aria-checked={value === n}
             aria-label={`${label} ${n}`}
             className={`seg ${n <= shown ? 'on' : ''}`}
-            style={{ ['--c' as string]: color, ['--i' as string]: n }}
+            style={{ ['--i' as string]: i + 1 }}
             onMouseEnter={() => setHover(n)}
             onClick={() => onChange(n)}
           />
@@ -112,11 +129,11 @@ export function Scale({
 }
 
 /** Five small pips — read-only difficulty glyph. */
-export function Pips({ n, color = '#fff' }: { n: number; color?: string }) {
+export function Pips({ n }: { n: number }) {
   return (
     <span className="pips" aria-label={`difficulty ${n}`}>
       {[1, 2, 3, 4, 5].map((i) => (
-        <i key={i} className={i <= n ? 'on' : ''} style={{ ['--c' as string]: color }} />
+        <i key={i} className={i <= n ? 'on' : ''} />
       ))}
     </span>
   )
@@ -132,13 +149,13 @@ export function Journal({
 }: {
   value: string
   onChange: (s: string) => void
-  min: number
+  min?: number
   placeholder?: string
   autoFocus?: boolean
 }) {
   const ref = useRef<HTMLTextAreaElement>(null)
   const words = wordCount(value)
-  const done = words >= min
+  const done = min !== undefined && words >= min
   useLayoutEffect(() => {
     const el = ref.current
     if (!el) return
@@ -155,55 +172,41 @@ export function Journal({
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
       />
-      <div className="journal-foot">
-        <div className="journal-line">
-          <motion.div
-            className="journal-fill"
-            animate={{ width: `${Math.min(100, (words / min) * 100)}%` }}
-            transition={{ duration: 0.5, ease }}
-          />
+      {min !== undefined && (
+        <div className="journal-foot">
+          <div className="journal-line">
+            <motion.div
+              className="journal-fill"
+              animate={{ width: `${Math.min(100, (words / min) * 100)}%` }}
+              transition={{ duration: 0.5, ease }}
+            />
+          </div>
+          <span className="mono journal-count">{done ? words : `${words} / ${min}`}</span>
         </div>
-        <span className="mono journal-count">
-          {done ? words : `${words} / ${min}`}
-        </span>
-      </div>
-    </div>
-  )
-}
-
-export function Logo({ project, size = 72 }: { project: Project; size?: number }) {
-  const c = slotColor(project.slot)
-  const initials = project.name
-    .split(/\s+/)
-    .map((w) => w[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase()
-  return (
-    <div className="logo" style={{ width: size, height: size, ['--c' as string]: c, borderRadius: size * 0.26 }}>
-      {project.logo ? <img src={project.logo} alt="" /> : <span style={{ fontSize: size * 0.36 }}>{initials}</span>}
+      )}
     </div>
   )
 }
 
 /** Segmented progress for multi-step flows. */
-export function Steps({ total, index, colors }: { total: number; index: number; colors?: string[] }) {
+export function Steps({ total, index, count = true }: { total: number; index: number; count?: boolean }) {
   return (
     <div className="steps">
       {Array.from({ length: total }).map((_, i) => (
         <div key={i} className={`step ${i < index ? 'past' : i === index ? 'now' : ''}`}>
           <motion.div
             className="step-fill"
-            style={{ background: colors?.[i] ?? '#fff' }}
             initial={false}
             animate={{ scaleX: i < index ? 1 : i === index ? 0.35 : 0 }}
             transition={{ duration: 0.8, ease }}
           />
         </div>
       ))}
-      <span className="mono steps-count">
-        {String(Math.min(index + 1, total)).padStart(2, '0')} / {String(total).padStart(2, '0')}
-      </span>
+      {count && (
+        <span className="mono steps-count">
+          {String(Math.min(index + 1, total)).padStart(2, '0')} / {String(total).padStart(2, '0')}
+        </span>
+      )}
     </div>
   )
 }

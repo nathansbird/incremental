@@ -1,9 +1,9 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { useState } from 'react'
 import { useEnergy } from '../lib/scene'
-import { Button, Label, Logo, Pips, Rise, Screen, ease } from '../components/ui'
+import { Button, Label, Pips, Rise, Screen, ease } from '../components/ui'
 import { longDate } from '../lib/date'
-import { SPECTRUM, slotColor } from '../lib/palette'
+import { SPECTRUM } from '../lib/palette'
 import { load, projectById, tasksFor, useStore, workingOrder } from '../lib/store'
 import { uid } from '../lib/text'
 
@@ -59,12 +59,10 @@ export function Today({ date }: { date: string }) {
         <div className="today-grid">
           {order.map((pid, i) => {
             const p = projectById(data, pid)!
-            const c = slotColor(p.slot)
             const tasks = tasksFor(day, pid)
             return (
               <Rise key={pid} i={i + 2} className="today-card">
                 <div className="today-card-head">
-                  <Logo project={p} size={32} />
                   <span className="today-card-name">{p.name}</span>
                   <span className="mono muted">
                     {load(tasks.filter((t) => t.done))}/{load(tasks)}
@@ -74,7 +72,7 @@ export function Today({ date }: { date: string }) {
                   <AnimatePresence initial={false}>
                     {tasks.map((t) => (
                       <motion.li key={t.id} layout className={t.done ? 'done' : ''} onClick={() => toggle(t.id)}>
-                        <span className="check" style={{ ['--c' as string]: c }}>
+                        <span className="check">
                           <motion.svg viewBox="0 0 16 16" initial={false} animate={{ opacity: t.done ? 1 : 0, scale: t.done ? 1 : 0.5 }}>
                             <motion.path
                               d="M3.5 8.5l3 3 6-7"
@@ -90,7 +88,7 @@ export function Today({ date }: { date: string }) {
                           </motion.svg>
                         </span>
                         <span className="check-title">{t.title}</span>
-                        <Pips n={t.difficulty} color={c} />
+                        <Pips n={t.difficulty} />
                       </motion.li>
                     ))}
                   </AnimatePresence>
@@ -126,9 +124,9 @@ export function Today({ date }: { date: string }) {
             <Label>Resting</Label>
             <div className="row gap">
               {resting.map((id) => (
-                <div key={id} className="resting-item" title={projectById(data, id)!.name}>
-                  <Logo project={projectById(data, id)!} size={28} />
-                </div>
+                <span key={id} className="resting-item">
+                  {projectById(data, id)!.name}
+                </span>
               ))}
             </div>
           </Rise>

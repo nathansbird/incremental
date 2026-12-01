@@ -7,10 +7,6 @@ import { useEffect, useSyncExternalStore } from 'react'
 export interface Scene {
   /** day phase, or the overlay/setup screen on top of it */
   phase: 'setup' | 'center' | 'plan' | 'brief' | 'today' | 'gate' | 'review' | 'reveal' | 'closed' | 'projects' | 'history' | 'settings' | 'blank'
-  /** color of the project currently in focus (center / plan / review), else null */
-  color: string | null
-  /** colors of the projects being worked on today, hardest first */
-  colors: string[]
   /** share of today's difficulty points done, 0–1 */
   progress: number
   /** today's score once revealed, percent in [-0.5, 1] */
@@ -19,7 +15,7 @@ export interface Scene {
   energy: number
 }
 
-let scene: Scene = { phase: 'blank', color: null, colors: [], progress: 0, delta: null, energy: 0.5 }
+let scene: Scene = { phase: 'blank', progress: 0, delta: null, energy: 0.5 }
 const subs = new Set<() => void>()
 
 export function setScene(patch: Partial<Scene>) {
@@ -28,7 +24,6 @@ export function setScene(patch: Partial<Scene>) {
   scene = next
   const root = document.documentElement
   root.dataset.phase = scene.phase
-  root.style.setProperty('--project', scene.color ?? '#ffffff')
   root.style.setProperty('--progress', String(scene.progress))
   subs.forEach((f) => f())
 }

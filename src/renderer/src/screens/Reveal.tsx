@@ -4,7 +4,7 @@ import type { Data, ScoreRequest } from '../../../shared/types'
 import { indexSeries, type IndexPoint } from '../../../shared/score'
 import { IndexChart } from '../components/charts'
 import { useEnergy } from '../lib/scene'
-import { Button, Label, Roll, Screen, ease, useSubmitKey } from '../components/ui'
+import { Button, SUBMIT_KEYS, Label, Roll, Screen, ease, useSubmitKey } from '../components/ui'
 import { bridge } from '../lib/bridge'
 import { longDate } from '../lib/date'
 import { projectById, tasksFor, useStore } from '../lib/store'
@@ -27,6 +27,7 @@ function buildRequest(data: Data, date: string): ScoreRequest {
         const pd = day.projects[id]
         return {
           name: p.name,
+          ...(p.description && { description: p.description }),
           thesis: p.thesis,
           working: !!pd.working,
           urgency: pd.urgency,
@@ -150,7 +151,7 @@ export function Reveal({ date }: { date: string }) {
             </motion.div>
 
             <motion.div className="row end" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 4.8, duration: 0.8 }}>
-              <Button onClick={close} hint="⌘↵">
+              <Button onClick={close} hint={SUBMIT_KEYS}>
                 Close the day
               </Button>
             </motion.div>

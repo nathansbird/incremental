@@ -1,11 +1,10 @@
-// Shared data model. Everything lives in one JSON document on disk.
+// Shared data model. The renderer holds it as one document; main stores it as Postgres rows.
 
 export interface Project {
   id: string
   name: string
+  description?: string
   thesis: string
-  /** data: URL of a square logo, or undefined to fall back to a monogram */
-  logo?: string
   /** index into the categorical palette; fixed at creation so color follows the entity */
   slot: number
   createdAt: string
@@ -90,6 +89,7 @@ export interface ScoreRequest {
   date: string
   projects: {
     name: string
+    description?: string
     thesis: string
     working: boolean
     urgency: number | null
@@ -108,15 +108,22 @@ export interface KeyStatus {
   source: 'env' | 'stored' | null
 }
 
+export interface DbStatus {
+  configured: boolean
+  source: 'env' | 'stored' | 'browser' | null
+  /** host and database name, never the credentials */
+  host: string | null
+}
+
 export interface Bridge {
   kind: 'electron' | 'web'
   load(): Promise<Data | null>
   save(data: Data): Promise<void>
+  dbStatus(): Promise<DbStatus>
+  setDb(url: string | null): Promise<DbStatus>
   keyStatus(): Promise<KeyStatus>
   setKey(key: string | null): Promise<KeyStatus>
   score(req: ScoreRequest): Promise<Score>
-  dataLocation(): Promise<string>
-  revealData(): Promise<void>
 }
 
 export const DEFAULT_MODEL = 'claude-opus-5-5'

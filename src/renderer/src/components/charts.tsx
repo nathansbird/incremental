@@ -11,7 +11,6 @@ export interface Slice {
   id: string
   label: string
   value: number
-  color: string
 }
 
 const arc = (cx: number, cy: number, r: number, a0: number, a1: number) => {
@@ -55,13 +54,12 @@ export function Donut({
               <motion.path
                 d={arc(size / 2, size / 2, r, a0 + gap / 2, a0 + gap / 2 + span)}
                 fill="none"
-                stroke={s.color}
                 strokeWidth={active === s.id ? stroke + 6 : stroke}
                 strokeLinecap="butt"
                 initial={{ pathLength: 0, opacity: 0 }}
                 animate={{ pathLength: 1, opacity: dim ? 0.25 : 1 }}
                 transition={{ pathLength: { duration: 1.1, delay: 0.25 + i * 0.12, ease }, opacity: { duration: 0.3 } }}
-                style={{ filter: `drop-shadow(0 0 14px ${s.color}66)` }}
+                style={{ stroke: 'rgb(var(--ink))', filter: 'drop-shadow(0 0 14px rgb(var(--ink) / 0.4))' }}
               />
               {/* fat invisible hit target */}
               <path

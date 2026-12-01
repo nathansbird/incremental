@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
-import type { Data, Day, Project, ProjectDay, Task } from '../../../shared/types'
+import type { Data, Day, DbStatus, Project, ProjectDay, Task } from '../../../shared/types'
 import { DEFAULT_MODEL } from '../../../shared/types'
-import { bridge } from './bridge'
+import { Connect } from '../screens/Connect'
+import { bridge, errorText } from './bridge'
 
 const empty = (): Data => ({
   version: 1,
@@ -15,30 +16,62 @@ interface Store {
   data: Data
   /** Apply a mutation to a deep copy and persist. */
   update: (fn: (draft: Data) => void) => void
+  /** Last save failure, cleared once a save lands. Unsaved edits are retried. */
+  saveError: string | null
+  /** Save what's pending, forget the stored database, and return to the connect screen. */
+  disconnect: () => Promise<void>
 }
 
 const Ctx = createContext<Store | null>(null)
 
+type Conn = { state: 'loading' } | { state: 'connect'; status: DbStatus; error?: string } | { state: 'ready' }
+
 export function DataProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<Data | null>(null)
+  const [conn, setConn] = useState<Conn>({ state: 'loading' })
+  const [saveError, setSaveError] = useState<string | null>(null)
   const pending = useRef<Data | null>(null)
   const timer = useRef<number>(0)
+  const sent = useRef(0)
 
-  useEffect(() => {
-    bridge.load().then((d) => setData(d ?? empty()))
-  }, [])
-
-  const flush = useCallback(() => {
-    window.clearTimeout(timer.current)
-    if (pending.current) {
-      bridge.save(pending.current)
-      pending.current = null
+  const open = useCallback(async () => {
+    setConn({ state: 'loading' })
+    const status = await bridge.dbStatus()
+    if (!status.configured) return setConn({ state: 'connect', status })
+    try {
+      setData((await bridge.load()) ?? empty())
+      setConn({ state: 'ready' })
+    } catch (err) {
+      setConn({ state: 'connect', status, error: errorText(err) })
     }
   }, [])
 
   useEffect(() => {
-    window.addEventListener('beforeunload', flush)
-    return () => window.removeEventListener('beforeunload', flush)
+    open()
+  }, [open])
+
+  const flush = useCallback(async (): Promise<void> => {
+    window.clearTimeout(timer.current)
+    const next = pending.current
+    if (!next) return
+    pending.current = null
+    const id = ++sent.current
+    try {
+      await bridge.save(next)
+      if (id === sent.current) setSaveError(null)
+    } catch (err) {
+      if (id !== sent.current) return
+      pending.current ??= next
+      setSaveError(errorText(err))
+      timer.current = window.setTimeout(() => void flush().catch(() => {}), 5000)
+      throw err
+    }
+  }, [])
+
+  useEffect(() => {
+    const onUnload = () => void flush().catch(() => {})
+    window.addEventListener('beforeunload', onUnload)
+    return () => window.removeEventListener('beforeunload', onUnload)
   }, [flush])
 
   const update = useCallback((fn: (draft: Data) => void) => {
@@ -48,13 +81,33 @@ export function DataProvider({ children }: { children: ReactNode }) {
       fn(next)
       pending.current = next
       window.clearTimeout(timer.current)
-      timer.current = window.setTimeout(flush, 250)
+      timer.current = window.setTimeout(() => void flush().catch(() => {}), 250)
       return next
     })
   }, [flush])
 
+  const disconnect = useCallback(async () => {
+    await flush()
+    await bridge.setDb(null)
+    setData(null)
+    await open()
+  }, [flush, open])
+
+  if (conn.state === 'loading') return null
+  if (conn.state === 'connect')
+    return (
+      <Connect
+        status={conn.status}
+        error={conn.error}
+        onRetry={open}
+        onConnect={async (url) => {
+          await bridge.setDb(url)
+          await open()
+        }}
+      />
+    )
   if (!data) return null
-  return <Ctx.Provider value={{ data, update }}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={{ data, update, saveError, disconnect }}>{children}</Ctx.Provider>
 }
 
 export function useStore(): Store {

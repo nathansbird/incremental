@@ -2,8 +2,7 @@ import { useState } from 'react'
 import type { Data, Day } from '../../../shared/types'
 import { Donut, type Slice } from '../components/charts'
 import { useEnergy } from '../lib/scene'
-import { Button, Display, Label, Rise, Roll, Screen, useSubmitKey } from '../components/ui'
-import { slotColor } from '../lib/palette'
+import { Button, SUBMIT_KEYS, Display, Label, Rise, Roll, Screen, useSubmitKey } from '../components/ui'
 import { load, projectById, tasksFor, useStore, workingOrder } from '../lib/store'
 
 const DEFAULT_NORM = 15
@@ -29,7 +28,7 @@ export function daySlices(data: Data, day: Day): Slice[] {
   return workingOrder(day)
     .map((id) => {
       const p = projectById(data, id)!
-      return { id, label: p.name, value: load(tasksFor(day, id)), color: slotColor(p.slot) }
+      return { id, label: p.name, value: load(tasksFor(day, id)) }
     })
     .filter((s) => s.value > 0)
 }
@@ -102,7 +101,6 @@ export function Brief({ date }: { date: string }) {
                     onMouseEnter={() => setActive(s.id)}
                     onMouseLeave={() => setActive(null)}
                   >
-                    <span className="swatch" style={{ background: s.color }} />
                     <span className="legend-name">{s.label}</span>
                     <span className="mono legend-meta">
                       U{pd.urgency} D{pd.difficulty}
@@ -115,7 +113,7 @@ export function Brief({ date }: { date: string }) {
           </Rise>
 
           <Rise i={4} className="row end">
-            <Button onClick={begin} hint="⌘↵">
+            <Button onClick={begin} hint={SUBMIT_KEYS}>
               Begin
             </Button>
           </Rise>

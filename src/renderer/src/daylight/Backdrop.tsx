@@ -49,19 +49,18 @@ const sky = (zen: string, mid: string, hor: string, sun: [number, number], sunCo
 })
 
 const SKIES = {
-  dawn: sky('#050819', '#1d1a45', '#8f4a5a', [0.5, -0.1], '#ff9460', 0.8, 0.6, 0.45, '#7a4470'),
-  morning: sky('#6ea6e2', '#bcd9f1', '#fcebd2', [-0.03, 0.62], '#fff1cf', 0.95, 0, 0.55, '#ffffff'),
-  high: sky('#3f8de3', '#a3ccf3', '#eaf3fb', [0.5, 1.04], '#ffffff', 1.0, 0, 0.35, '#ffffff'),
-  noon: sky('#4b93e3', '#aad1f4', '#eff5fa', [0.64, 1.0], '#ffffff', 0.9, 0, 0.45, '#ffffff'),
-  golden: sky('#6c94d8', '#f2cdb0', '#ffbd84', [0.9, 0.16], '#ffdca6', 0.7, 0, 0.6, '#ffe6cf'),
-  dusk: sky('#090b26', '#33204c', '#9c4550', [0.84, -0.1], '#ff7446', 0.8, 0.4, 0.45, '#6d3560'),
-  night: sky('#02030a', '#070b20', '#111839', [0.5, -0.4], '#5a6cc0', 0.15, 1, 0.2, '#1b2450'),
-  deep: sky('#010207', '#05081a', '#0c1230', [0.5, -0.4], '#5a6cc0', 0.1, 0.85, 0.15, '#161d42'),
-  calm: sky('#0a0d19', '#151a2c', '#293047', [0.5, -0.5], '#8ea0cc', 0.25, 0.22, 0.4, '#394162')
+  dawn: sky('#060a1c', '#1c2148', '#6e5a7c', [0.5, -0.1], '#c99a8e', 0.8, 0.6, 0.4, '#5a4a74'),
+  morning: sky('#7d9fcc', '#b9cde4', '#e6dfda', [-0.03, 0.62], '#f6ecdc', 0.85, 0, 0.55, '#eef2f8'),
+  high: sky('#5a8ccc', '#a8c4e4', '#e2ebf4', [0.5, 1.04], '#f4f8ff', 0.9, 0, 0.35, '#eef3fa'),
+  noon: sky('#5f90cf', '#adc9e6', '#e6edf4', [0.64, 1.0], '#f6f8fc', 0.82, 0, 0.45, '#eef2f8'),
+  golden: sky('#6f8cc4', '#d6c6c2', '#efc29c', [0.9, 0.16], '#f4d6b0', 0.6, 0, 0.6, '#ecdcd2'),
+  dusk: sky('#0a0f2a', '#2a2a55', '#74587e', [0.84, -0.1], '#d98a72', 0.8, 0.4, 0.45, '#4e3e68'),
+  night: sky('#03050e', '#0a1026', '#182246', [0.5, -0.4], '#6a7cc4', 0.15, 1, 0.2, '#1e2a56'),
+  deep: sky('#02030a', '#070b1e', '#111a38', [0.5, -0.4], '#5a6cc0', 0.1, 0.85, 0.15, '#19223f'),
+  calm: sky('#0b0f1c', '#161c30', '#2a3350', [0.5, -0.5], '#90a2cc', 0.25, 0.22, 0.4, '#3a4466')
 } satisfies Record<string, Sky>
 
 function target(s: Scene): Sky {
-  const tint = s.color ? hex(s.color) : null
   switch (s.phase) {
     case 'setup':
     case 'center': {
@@ -70,8 +69,6 @@ function target(s: Scene): Sky {
       const lift = Math.min(1, s.energy / 0.62)
       return {
         ...d,
-        hor: tint ? mix(d.hor, tint, 0.22) : d.hor,
-        sunCol: tint ? mix(d.sunCol, tint, 0.4) : d.sunCol,
         sun: [0.5, lerp(-0.2, -0.1, lift)],
         sunAmt: lerp(0.4, 0.62, lift)
       }
@@ -97,10 +94,8 @@ function target(s: Scene): Sky {
       }
     }
     case 'gate':
-    case 'review': {
-      const d = SKIES.dusk
-      return tint ? { ...d, hor: mix(d.hor, tint, 0.22) } : d
-    }
+    case 'review':
+      return SKIES.dusk
     case 'reveal':
       return SKIES.night
     case 'closed':

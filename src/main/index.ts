@@ -1,14 +1,14 @@
 import { app, BrowserWindow, ipcMain, safeStorage, shell, nativeTheme } from 'electron'
 import { join } from 'node:path'
 import { promises as fs, existsSync } from 'node:fs'
-import type { Data, KeyStatus, Score, ScoreRequest } from '../shared/types'
+import type { Data, DbStatus, KeyStatus, Score, ScoreRequest } from '../shared/types'
 import { localScore } from '../shared/score'
 import { scoreWithClaude } from './scorer'
+import * as db from './db'
 
 const dir = () => app.getPath('userData')
-const dataFile = () => join(dir(), 'collide-os.json')
 const keyFile = () => join(dir(), 'anthropic.key')
-const backupDir = () => join(dir(), 'backups')
+const dbFile = () => join(dir(), 'database.key')
 
 async function atomicWrite(path: string, contents: string | Buffer) {
   const tmp = `${path}.tmp`
@@ -16,38 +16,26 @@ async function atomicWrite(path: string, contents: string | Buffer) {
   await fs.rename(tmp, path)
 }
 
-async function load(): Promise<Data | null> {
+async function readSecret(path: string): Promise<string | null> {
+  if (!existsSync(path)) return null
   try {
-    return JSON.parse(await fs.readFile(dataFile(), 'utf8')) as Data
+    const buf = await fs.readFile(path)
+    return safeStorage.isEncryptionAvailable() ? safeStorage.decryptString(buf) : buf.toString('utf8')
   } catch {
     return null
   }
 }
 
-let lastBackup = ''
-async function save(data: Data) {
+async function writeSecret(path: string, value: string | null) {
+  if (!value) return fs.rm(path, { force: true })
   await fs.mkdir(dir(), { recursive: true })
-  const json = JSON.stringify(data, null, 2)
-  await atomicWrite(dataFile(), json)
-  // One snapshot per calendar day. Journals are irreplaceable.
-  const today = new Date().toLocaleDateString('en-CA')
-  if (lastBackup !== today) {
-    await fs.mkdir(backupDir(), { recursive: true })
-    await fs.writeFile(join(backupDir(), `${today}.json`), json)
-    lastBackup = today
-  }
+  await atomicWrite(path, safeStorage.isEncryptionAvailable() ? safeStorage.encryptString(value) : Buffer.from(value))
 }
 
 async function readKey(): Promise<{ key: string | null; source: KeyStatus['source'] }> {
   if (process.env.ANTHROPIC_API_KEY) return { key: process.env.ANTHROPIC_API_KEY, source: 'env' }
-  if (!existsSync(keyFile())) return { key: null, source: null }
-  try {
-    const buf = await fs.readFile(keyFile())
-    const key = safeStorage.isEncryptionAvailable() ? safeStorage.decryptString(buf) : buf.toString('utf8')
-    return { key, source: 'stored' }
-  } catch {
-    return { key: null, source: null }
-  }
+  const key = await readSecret(keyFile())
+  return { key, source: key ? 'stored' : null }
 }
 
 async function keyStatus(): Promise<KeyStatus> {
@@ -56,14 +44,27 @@ async function keyStatus(): Promise<KeyStatus> {
 }
 
 async function setKey(key: string | null): Promise<KeyStatus> {
-  if (!key) {
-    await fs.rm(keyFile(), { force: true })
-  } else {
-    await fs.mkdir(dir(), { recursive: true })
-    const buf = safeStorage.isEncryptionAvailable() ? safeStorage.encryptString(key.trim()) : Buffer.from(key.trim())
-    await atomicWrite(keyFile(), buf)
-  }
+  await writeSecret(keyFile(), key?.trim() || null)
   return keyStatus()
+}
+
+async function readDbUrl(): Promise<{ url: string | null; source: DbStatus['source'] }> {
+  if (process.env.INCREMENTAL_DATABASE_URL) return { url: process.env.INCREMENTAL_DATABASE_URL, source: 'env' }
+  const url = await readSecret(dbFile())
+  return { url, source: url ? 'stored' : null }
+}
+
+async function dbStatus(): Promise<DbStatus> {
+  const { url, source } = await readDbUrl()
+  return { configured: !!url, source, host: url ? db.describe(url) : null }
+}
+
+async function setDb(url: string | null): Promise<DbStatus> {
+  const next = url?.trim() || null
+  if (next) await db.verify(next)
+  await writeSecret(dbFile(), next)
+  await db.connect((await readDbUrl()).url)
+  return dbStatus()
 }
 
 async function score(req: ScoreRequest): Promise<Score> {
@@ -104,11 +105,13 @@ function createWindow() {
   else win.loadFile(join(__dirname, '../renderer/index.html'))
 }
 
-app.whenReady().then(() => {
-  ipcMain.handle('data:load', () => load())
-  ipcMain.handle('data:save', (_e, data: Data) => save(data))
-  ipcMain.handle('data:location', () => dataFile())
-  ipcMain.handle('data:reveal', () => shell.showItemInFolder(dataFile()))
+app.whenReady().then(async () => {
+  await db.connect((await readDbUrl()).url)
+
+  ipcMain.handle('data:load', () => db.load())
+  ipcMain.handle('data:save', (_e, data: Data) => db.save(data))
+  ipcMain.handle('db:status', () => dbStatus())
+  ipcMain.handle('db:set', (_e, url: string | null) => setDb(url))
   ipcMain.handle('key:status', () => keyStatus())
   ipcMain.handle('key:set', (_e, key: string | null) => setKey(key))
   ipcMain.handle('score:day', (_e, req: ScoreRequest) => score(req))
@@ -117,6 +120,16 @@ app.whenReady().then(() => {
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })
+})
+
+let quitting = false
+app.on('will-quit', (e) => {
+  if (quitting) return
+  quitting = true
+  e.preventDefault()
+  db.settle()
+    .then(() => db.connect(null))
+    .finally(() => app.quit())
 })
 
 app.on('window-all-closed', () => {

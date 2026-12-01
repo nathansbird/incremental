@@ -1,5 +1,5 @@
-appId: com.collide.os
-productName: Collide OS
+appId: com.incremental.app
+productName: Incremental
 directories:
   output: release
   buildResources: build

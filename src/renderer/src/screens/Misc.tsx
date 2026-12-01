@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { indexSeries } from '../../../shared/score'
-import type { KeyStatus } from '../../../shared/types'
+import type { DbStatus, KeyStatus } from '../../../shared/types'
 import { DEFAULT_MODEL } from '../../../shared/types'
 import { IndexChart } from '../components/charts'
 import { useEnergy } from '../lib/scene'
 import { Button, Display, Label, Rise, Screen } from '../components/ui'
-import { bridge } from '../lib/bridge'
+import { bridge, errorText } from '../lib/bridge'
 import { longDate, relativeLabel, shortDate, weekday } from '../lib/date'
 import { moveToBacklog, useStore } from '../lib/store'
 import { pct } from '../lib/text'
@@ -131,22 +131,23 @@ export function History({ onDone }: { onDone: () => void }) {
 }
 
 export function Settings({ onDone }: { onDone: () => void }) {
-  const { data, update } = useStore()
+  const { data, update, disconnect } = useStore()
   const [status, setStatus] = useState<KeyStatus | null>(null)
   const [key, setKey] = useState('')
-  const [where, setWhere] = useState('')
+  const [db, setDb] = useState<DbStatus | null>(null)
+  const [dropError, setDropError] = useState<string | null>(null)
   useEnergy(0.3)
 
   useEffect(() => {
     bridge.keyStatus().then(setStatus)
-    bridge.dataLocation().then(setWhere)
+    bridge.dbStatus().then(setDb)
   }, [])
 
   const exportJson = () => {
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
-    a.download = `collide-os-${new Date().toLocaleDateString('en-CA')}.json`
+    a.download = `incremental-${new Date().toLocaleDateString('en-CA')}.json`
     a.click()
     URL.revokeObjectURL(a.href)
   }
@@ -210,17 +211,24 @@ export function Settings({ onDone }: { onDone: () => void }) {
         </Rise>
 
         <Rise i={2} className="setting">
-          <Label>Data</Label>
-          <p className="muted small mono">{where}</p>
+          <Label>Database</Label>
+          <p className="muted small mono">
+            {db?.host}
+            {db?.source === 'env' && ' (INCREMENTAL_DATABASE_URL)'}
+          </p>
+          {dropError && <p className="small down">{dropError}</p>}
           <div className="row gap">
-            {bridge.kind === 'electron' && (
-              <Button variant="ghost" onClick={() => bridge.revealData()}>
-                Show in Finder
-              </Button>
-            )}
             <Button variant="ghost" onClick={exportJson}>
               Export
             </Button>
+            {db?.source === 'stored' && (
+              <Button
+                variant="quiet"
+                onClick={() => disconnect().catch((err) => setDropError(`Couldn't save before disconnecting: ${errorText(err)}`))}
+              >
+                Disconnect
+              </Button>
+            )}
           </div>
         </Rise>
       </div>

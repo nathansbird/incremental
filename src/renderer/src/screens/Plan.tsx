@@ -2,9 +2,8 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
 import type { Task } from '../../../shared/types'
 import { useEnergy } from '../lib/scene'
-import { Button, Label, Logo, Pips, Rise, Scale, Screen, Steps, ease, useSubmitKey } from '../components/ui'
+import { Button, SUBMIT_KEYS, Label, Pips, Rise, Scale, Screen, Steps, ease, useSubmitKey } from '../components/ui'
 import { daysBetween } from '../lib/date'
-import { slotColor } from '../lib/palette'
 import { load, projectById, tasksFor, useStore, workingOrder } from '../lib/store'
 import { uid } from '../lib/text'
 
@@ -17,7 +16,6 @@ export function Plan({ date }: { date: string }) {
   const id = order[cursor]
   const project = projectById(data, id)!
   const pd = day.projects[id]
-  const color = slotColor(project.slot)
   const tasks = tasksFor(day, id)
   const pool = data.backlog.filter((t) => t.projectId === id)
   const last = cursor >= order.length - 1
@@ -74,7 +72,7 @@ export function Plan({ date }: { date: string }) {
 
   return (
     <Screen className="plan">
-      <Steps total={order.length} index={cursor} colors={order.map((pid) => slotColor(projectById(data, pid)!.slot))} />
+      <Steps total={order.length} index={cursor} />
       <AnimatePresence mode="wait">
         <motion.div
           key={id}
@@ -85,7 +83,6 @@ export function Plan({ date }: { date: string }) {
           transition={{ duration: 0.7, ease }}
         >
           <header className="plan-head">
-            <Logo project={project} size={56} />
             <div>
               <h2 className="title">{project.name}</h2>
               <div className="meta mono">
@@ -132,7 +129,7 @@ export function Plan({ date }: { date: string }) {
                 }
               }}
             />
-            <Scale label="Difficulty" value={diff} onChange={setDiff} color={color} size="sm" />
+            <Scale label="Difficulty" value={diff} onChange={setDiff} size="sm" />
           </Rise>
 
           <ul className="tasks">
@@ -147,11 +144,11 @@ export function Plan({ date }: { date: string }) {
                   transition={{ duration: 0.4, ease }}
                   className="task"
                 >
-                  <span className="task-bar" style={{ background: color }} />
+                  <span className="task-bar" />
                   <span className="task-title">{t.title}</span>
                   <span className="mono age">{t.createdOn < date ? `${daysBetween(t.createdOn, date)}d` : ''}</span>
                   <button className="pips-btn" onClick={() => cycle(t)} title="Change difficulty">
-                    <Pips n={t.difficulty} color={color} />
+                    <Pips n={t.difficulty} />
                   </button>
                   <button className="icon-btn" onClick={() => remove(t)} title="Remove">
                     ×
@@ -169,7 +166,7 @@ export function Plan({ date }: { date: string }) {
                   <div key={t.id} className="pool-item">
                     <button onClick={() => pull(t)} className="pool-pull">
                       <span>+</span> {t.title}
-                      <Pips n={t.difficulty} color={color} />
+                      <Pips n={t.difficulty} />
                       <span className="mono age">{daysBetween(t.createdOn, date)}d</span>
                     </button>
                     <button className="icon-btn" onClick={() => dismiss(t)} title="Let it go">
@@ -185,7 +182,7 @@ export function Plan({ date }: { date: string }) {
             <Button variant="quiet" onClick={() => go(-1)}>
               Back
             </Button>
-            <Button onClick={() => go(1)} disabled={!ready} hint="⌘↵">
+            <Button onClick={() => go(1)} disabled={!ready} hint={SUBMIT_KEYS}>
               {last ? 'See the day' : 'Next'}
             </Button>
           </div>

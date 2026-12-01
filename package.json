@@ -1,6 +1,6 @@
 {
-  "name": "collide-os",
-  "productName": "Collide OS",
+  "name": "incremental",
+  "productName": "Incremental",
   "version": "0.1.0",
   "private": true,
   "description": "A daily operating system for working across projects.",
@@ -11,10 +11,12 @@
     "start": "electron-vite preview",
     "web": "vite --config vite.web.config.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
+    "migrate": "node --env-file-if-exists=.env scripts/migrate.mjs",
     "dist": "electron-vite build && electron-builder --mac"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
@@ -31,7 +33,13 @@
     "@fontsource/instrument-serif": "^5.3.0",
     "framer-motion": "^14.14.0",
     "motion": "^14.14.0",
+    "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
+  },
+  "allowScripts": {
+    "electron@45.5.0": true,
+    "electron-winstaller@5.4.0": true,
+    "fsevents@2.3.3": true
   }
 }

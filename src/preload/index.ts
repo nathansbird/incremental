@@ -5,11 +5,11 @@ const bridge: Bridge = {
   kind: 'electron',
   load: () => ipcRenderer.invoke('data:load'),
   save: (data: Data) => ipcRenderer.invoke('data:save', data),
+  dbStatus: () => ipcRenderer.invoke('db:status'),
+  setDb: (url: string | null) => ipcRenderer.invoke('db:set', url),
   keyStatus: () => ipcRenderer.invoke('key:status'),
   setKey: (key: string | null) => ipcRenderer.invoke('key:set', key),
-  score: (req: ScoreRequest) => ipcRenderer.invoke('score:day', req),
-  dataLocation: () => ipcRenderer.invoke('data:location'),
-  revealData: () => ipcRenderer.invoke('data:reveal')
+  score: (req: ScoreRequest) => ipcRenderer.invoke('score:day', req)
 }
 
-contextBridge.exposeInMainWorld('collide', bridge)
+contextBridge.exposeInMainWorld('incremental', bridge)
