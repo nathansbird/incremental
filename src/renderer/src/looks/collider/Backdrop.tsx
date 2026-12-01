@@ -130,7 +130,7 @@ void main(){
   // star field, two depths with a hint of drift
   float dens = 0.10 + 0.34 * uStars;
   float s = stars(p + vec2(t * 0.0016, 0.), 46.0, dens, t) + stars(p * 1.9 + vec2(-t * 0.0032, 3.7), 46.0, dens * 0.8, t * 1.3) * 0.55;
-  col += vec3(0.82, 0.88, 1.0) * s * (0.42 + 0.75 * uStars);
+  col += vec3(0.82, 0.88, 1.0) * s * (0.4 + 0.55 * uStars);
 
   // light rising from the floor as the day's work lands
   float fl = exp(-(p.y + 0.5) * 3.6) * uFloor;
@@ -149,11 +149,11 @@ void main(){
     float fade = (1.0 - a) * (1.0 - a);
     float shock = exp(-pow((len - R) / wv, 2.0)) * fade;
     float shock2 = exp(-pow((len - R * 0.62) / (wv * 0.5), 2.0)) * fade * 0.45;
-    float flash = exp(-a * 6.0);
-    float rays = pow(snoise3(vec3(cos(ang) * 9.0, sin(ang) * 9.0, 2.0)) * 0.5 + 0.5, 4.0) * exp(-len * 2.2) * exp(-a * 3.2) * 2.4;
+    float flash = exp(-a * 4.2);
+    float rays = pow(snoise3(vec3(cos(ang) * 9.0, sin(ang) * 9.0, 2.0)) * 0.5 + 0.5, 4.0) * exp(-len * 1.7) * exp(-a * 2.6) * 3.2;
     float corez = exp(-len * len * 26.0) * flash * 1.8 + exp(-len * 3.0) * fade * 0.22;
     vec3 bc = mix(uBurstCol, vec3(1.), 0.35);
-    col += (bc * (shock + shock2 + rays) + mix(bc, vec3(1.), 0.6) * corez) * uBurst.w;
+    col += (bc * (shock * 1.7 + shock2 + rays) + mix(bc, vec3(1.), 0.6) * corez) * uBurst.w;
   }
 
   // vignette, then dither so the gradients don't band
@@ -339,7 +339,9 @@ function Chamber() {
       // time-based easing so a slow frame rate doesn't slow the choreography
       const dt = Math.min(0.1, (now - last) / 1000)
       last = now
-      const k = first || reduce ? 1 : 1 - Math.exp(-dt * 3.6)
+      // right after a collision the merged body swells out slowly
+      const settling = now - burst.at < 3800 ? 0.4 : 1
+      const k = first || reduce ? 1 : 1 - Math.exp(-dt * 3.6 * settling)
       const hz = [0, 0, 0]
       let hw = 0
       for (let i = 0; i < N; i++) {
@@ -365,7 +367,7 @@ function Chamber() {
       mark += (L.mark - mark) * k
       first = false
 
-      const age = (now - burst.at) / 2600
+      const age = (now - burst.at) / 3800
       gl.uniform2f(u.res, el.width, el.height)
       gl.uniform1f(u.time, t)
       gl.uniform3fv(u.pos, pos)
@@ -478,7 +480,7 @@ export function Headline({ text, className }: HeadlineProps) {
   if (reduce) return <h1 className={className}>{text}</h1>
   return (
     <h1 className={className}>
-      <DecryptedText key={text} text={text} animateOn="view" sequential revealDirection="start" speed={34} characters="01·+×/—|" encryptedClassName="scrambling" />
+      <DecryptedText key={text} text={text} animateOn="view" sequential revealDirection="start" speed={46} characters="01·+×/—|" encryptedClassName="scrambling" />
     </h1>
   )
 }

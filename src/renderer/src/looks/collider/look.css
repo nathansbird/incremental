@@ -113,11 +113,6 @@
   right: 44px;
 }
 
-:root:not([data-look='collider']) .hud,
-:root:not([data-look='collider']) .chamber {
-  display: none;
-}
-
 /* the dev pill sits where the left readout is */
 :root[data-look='collider'] .look-switch {
   bottom: 44px;
@@ -559,7 +554,7 @@
 :root[data-look='collider'] .field:focus,
 :root[data-look='collider'] .inline-add:focus {
   border-bottom-color: color-mix(in srgb, var(--project) 60%, #fff);
-  box-shadow: 0 12px 24px -18px var(--project);
+  box-shadow: 0 10px 18px -16px color-mix(in srgb, var(--project) 55%, transparent);
 }
 
 /* ───────── plan ───────── */
