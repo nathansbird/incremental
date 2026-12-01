@@ -1,0 +1,229 @@
+import { useEffect, useState } from 'react'
+import { indexSeries } from '../../../shared/score'
+import type { KeyStatus } from '../../../shared/types'
+import { DEFAULT_MODEL } from '../../../shared/types'
+import { IndexChart } from '../components/charts'
+import { usePrism } from '../components/Prism'
+import { Button, Label, Rise, Screen } from '../components/ui'
+import { bridge } from '../lib/bridge'
+import { longDate, relativeLabel, shortDate, weekday } from '../lib/date'
+import { moveToBacklog, useStore } from '../lib/store'
+import { pct } from '../lib/text'
+import { projection } from './Reveal'
+
+/** After the reveal: the day is done. */
+export function Closed({ date }: { date: string }) {
+  const { data } = useStore()
+  const day = data.days[date]
+  const series = indexSeries(data.days)
+  const value = series.length ? series[series.length - 1].value : 1
+  usePrism({ intensity: 0.42, x: 0.5, y: 0.12, spread: 0.7, angle: 0 })
+  const tomorrow = new Date()
+  tomorrow.setDate(tomorrow.getDate() + 1)
+  return (
+    <Screen className="closed">
+      <div className="col wide">
+        <Rise i={0}>
+          <Label>{longDate(date)}</Label>
+          <h1 className="display">Closed.</h1>
+        </Rise>
+        <Rise i={1} className="index-line">
+          <span className="label">Index</span>
+          <span className="mono index-val">{value.toFixed(4)}</span>
+          {day.score && <span className={`mono ${day.score.delta >= 0 ? 'up' : 'down'}`}>{pct(day.score.delta)} today</span>}
+        </Rise>
+        {series.length > 0 && (
+          <Rise i={2}>
+            <IndexChart points={series} height={260} delay={0.3} />
+          </Rise>
+        )}
+        <Rise i={3}>
+          <p className="muted">See you {weekday(tomorrow.toLocaleDateString('en-CA'))}.</p>
+        </Rise>
+      </div>
+    </Screen>
+  )
+}
+
+/** A previous day was planned but never reviewed. */
+export function Gate({ date, today }: { date: string; today: string }) {
+  const { update } = useStore()
+  usePrism({ intensity: 0.4, x: 0.5, y: 0.06, spread: 0.4, angle: 0 })
+  return (
+    <Screen className="gate">
+      <div className="col narrow center-text">
+        <Rise i={0}>
+          <Label>{shortDate(date)}</Label>
+          <h1 className="display">{relativeLabel(date, today)} is still open.</h1>
+        </Rise>
+        <Rise i={1} className="row center gap">
+          <Button onClick={() => update((d) => void ((d.days[date].phase = 'review'), (d.days[date].cursor = 0)))}>Review it</Button>
+          <Button
+            variant="quiet"
+            onClick={() =>
+              update((d) => {
+                const dd = d.days[date]
+                for (const t of dd.tasks) if (!t.done) moveToBacklog(d, t)
+                dd.phase = 'closed'
+                dd.skipped = true
+                dd.closedAt = new Date().toISOString()
+              })
+            }
+          >
+            Let it go
+          </Button>
+        </Rise>
+      </div>
+    </Screen>
+  )
+}
+
+export function History({ onDone }: { onDone: () => void }) {
+  const { data } = useStore()
+  const series = indexSeries(data.days)
+  const value = series.length ? series[series.length - 1].value : 1
+  const proj = projection(series)
+  const perfect = series.filter((p) => p.delta >= 0.95).length
+  usePrism({ intensity: 0.6, x: 0.5, y: 0.1, spread: 0.9, angle: 0 })
+  return (
+    <Screen className="history">
+      <div className="col wide">
+        <Rise i={0} className="row between">
+          <div>
+            <Label>Index</Label>
+            <div className="display mono">{value.toFixed(4)}</div>
+          </div>
+          <Button variant="ghost" onClick={onDone}>
+            Done
+          </Button>
+        </Rise>
+        <Rise i={1} className="stats">
+          <div>
+            <div className="stat mono">{series.length}</div>
+            <div className="label">scored days</div>
+          </div>
+          <div>
+            <div className="stat mono">{perfect}</div>
+            <div className="label">perfect</div>
+          </div>
+          <div>
+            <div className="stat mono">{proj ? `${proj.toFixed(2)}×` : '—'}</div>
+            <div className="label">a year at this pace</div>
+          </div>
+        </Rise>
+        <Rise i={2}>
+          {series.length ? <IndexChart points={series} height={320} /> : <p className="muted">Close a day to start the line.</p>}
+        </Rise>
+        <Rise i={3}>
+          <ul className="history-list">
+            {[...series].reverse().slice(0, 30).map((p) => (
+              <li key={p.date}>
+                <span className="mono muted">{shortDate(p.date)}</span>
+                <span className="history-headline">{data.days[p.date].score?.headline}</span>
+                <span className={`mono ${p.delta >= 0 ? 'up' : 'down'}`}>{pct(p.delta)}</span>
+              </li>
+            ))}
+          </ul>
+        </Rise>
+      </div>
+    </Screen>
+  )
+}
+
+export function Settings({ onDone }: { onDone: () => void }) {
+  const { data, update } = useStore()
+  const [status, setStatus] = useState<KeyStatus | null>(null)
+  const [key, setKey] = useState('')
+  const [where, setWhere] = useState('')
+  usePrism({ intensity: 0.3, x: 0.5, y: 0.04, spread: 0.4, angle: 0 })
+
+  useEffect(() => {
+    bridge.keyStatus().then(setStatus)
+    bridge.dataLocation().then(setWhere)
+  }, [])
+
+  const exportJson = () => {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = `collide-os-${new Date().toLocaleDateString('en-CA')}.json`
+    a.click()
+    URL.revokeObjectURL(a.href)
+  }
+
+  return (
+    <Screen className="settings">
+      <div className="col narrow">
+        <Rise i={0} className="row between">
+          <h1 className="display">Settings</h1>
+          <Button variant="ghost" onClick={onDone}>
+            Done
+          </Button>
+        </Rise>
+
+        <Rise i={1} className="setting">
+          <Label>Scoring</Label>
+          <p className="muted small">
+            {bridge.kind === 'web'
+              ? 'Browser preview scores locally. Run the desktop app to score with Claude.'
+              : status?.hasKey
+                ? status.source === 'env'
+                  ? 'Claude scores your days, using ANTHROPIC_API_KEY.'
+                  : 'Claude scores your days. Key encrypted via Keychain.'
+                : 'No key. Days are scored locally from completion and ratings.'}
+          </p>
+          {bridge.kind === 'electron' && status?.source !== 'env' && (
+            <div className="row gap">
+              <input
+                className="field mono"
+                type="password"
+                placeholder={status?.hasKey ? '••••••••••••' : 'sk-ant-…'}
+                value={key}
+                onChange={(e) => setKey(e.target.value)}
+              />
+              <Button
+                variant="ghost"
+                disabled={!key.trim()}
+                onClick={async () => {
+                  setStatus(await bridge.setKey(key.trim()))
+                  setKey('')
+                }}
+              >
+                Save
+              </Button>
+              {status?.hasKey && (
+                <Button variant="quiet" onClick={async () => setStatus(await bridge.setKey(null))}>
+                  Remove
+                </Button>
+              )}
+            </div>
+          )}
+          <div className="row gap">
+            <input
+              className="field mono"
+              value={data.settings.model}
+              onChange={(e) => update((d) => void (d.settings.model = e.target.value))}
+              onBlur={(e) => !e.target.value.trim() && update((d) => void (d.settings.model = DEFAULT_MODEL))}
+            />
+            <span className="label">model</span>
+          </div>
+        </Rise>
+
+        <Rise i={2} className="setting">
+          <Label>Data</Label>
+          <p className="muted small mono">{where}</p>
+          <div className="row gap">
+            {bridge.kind === 'electron' && (
+              <Button variant="ghost" onClick={() => bridge.revealData()}>
+                Show in Finder
+              </Button>
+            )}
+            <Button variant="ghost" onClick={exportJson}>
+              Export
+            </Button>
+          </div>
+        </Rise>
+      </div>
+    </Screen>
+  )
+}

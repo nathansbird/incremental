@@ -1,0 +1,117 @@
+import { AnimatePresence } from 'framer-motion'
+import { useEffect, useState, type ReactElement } from 'react'
+import { indexSeries } from '../../shared/score'
+import { PrismProvider } from './components/Prism'
+import { dateKey } from './lib/date'
+import { DataProvider, activeProjects, newDay, pendingDay, sweepAbandoned, useStore } from './lib/store'
+import { Brief } from './screens/Brief'
+import { Center } from './screens/Center'
+import { Closed, Gate, History, Settings } from './screens/Misc'
+import { Plan } from './screens/Plan'
+import { Projects } from './screens/Projects'
+import { Reveal } from './screens/Reveal'
+import { Review } from './screens/Review'
+import { Today } from './screens/Today'
+
+type Overlay = null | 'projects' | 'history' | 'settings'
+
+/** The calendar day, re-checked on focus so an overnight window rolls over. */
+function useToday(): string {
+  const [today, setToday] = useState(dateKey())
+  useEffect(() => {
+    const tick = () => setToday(dateKey())
+    const i = window.setInterval(tick, 30_000)
+    window.addEventListener('focus', tick)
+    return () => {
+      window.clearInterval(i)
+      window.removeEventListener('focus', tick)
+    }
+  }, [])
+  return today
+}
+
+function Router() {
+  const { data, update } = useStore()
+  const today = useToday()
+  const [overlay, setOverlay] = useState<Overlay>(null)
+  const noProjects = activeProjects(data).length === 0
+  const [setup, setSetup] = useState(noProjects)
+  const pending = pendingDay(data, today)
+  const day = data.days[today]
+
+  useEffect(() => {
+    if (noProjects) setSetup(true)
+  }, [noProjects])
+
+  // First open of the day: start centering.
+  useEffect(() => {
+    if (setup || noProjects || pending || day) return
+    update((d) => {
+      sweepAbandoned(d, today)
+      if (!d.days[today]) d.days[today] = newDay(d, today)
+    })
+  }, [setup, noProjects, pending, day, today, update])
+
+  let key: string
+  let screen: ReactElement | null = null
+  if (setup) {
+    key = 'setup'
+    screen = <Projects setup onDone={() => setSetup(false)} />
+  } else if (overlay === 'projects') {
+    key = 'projects'
+    screen = <Projects onDone={() => setOverlay(null)} />
+  } else if (overlay === 'history') {
+    key = 'history'
+    screen = <History onDone={() => setOverlay(null)} />
+  } else if (overlay === 'settings') {
+    key = 'settings'
+    screen = <Settings onDone={() => setOverlay(null)} />
+  } else if (pending) {
+    key = `${pending.date}:${pending.phase}`
+    if (pending.phase === 'today') screen = <Gate date={pending.date} today={today} />
+    else if (pending.phase === 'review') screen = <Review date={pending.date} />
+    else screen = <Reveal date={pending.date} />
+  } else if (day) {
+    key = `${today}:${day.phase}`
+    const P = { center: Center, plan: Plan, brief: Brief, today: Today, review: Review, reveal: Reveal, closed: Closed }[day.phase]
+    screen = <P date={today} />
+  } else key = 'blank'
+
+  const series = indexSeries(data.days)
+  const index = series.length ? series[series.length - 1].value : 1
+  const flowing = day && ['center', 'plan', 'review', 'reveal'].includes(day.phase) && !overlay
+
+  return (
+    <>
+      <nav className={`chrome ${flowing ? 'hushed' : ''}`}>
+        <div className="wordmark mono">collide</div>
+        {!setup && (
+          <div className="chrome-links mono">
+            <button onClick={() => setOverlay(overlay === 'history' ? null : 'history')} className={overlay === 'history' ? 'on' : ''}>
+              {index.toFixed(4)}
+            </button>
+            <button onClick={() => setOverlay(overlay === 'projects' ? null : 'projects')} className={overlay === 'projects' ? 'on' : ''}>
+              projects
+            </button>
+            <button onClick={() => setOverlay(overlay === 'settings' ? null : 'settings')} className={overlay === 'settings' ? 'on' : ''}>
+              settings
+            </button>
+          </div>
+        )}
+      </nav>
+      <AnimatePresence mode="wait">{screen && <Keyed key={key}>{screen}</Keyed>}</AnimatePresence>
+    </>
+  )
+}
+
+const Keyed = ({ children }: { children: ReactElement }) => children
+
+export function App() {
+  return (
+    <DataProvider>
+      <PrismProvider>
+        <Router />
+      </PrismProvider>
+    </DataProvider>
+  )
+}

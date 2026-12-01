@@ -1,0 +1,124 @@
+// Shared data model. Everything lives in one JSON document on disk.
+
+export interface Project {
+  id: string
+  name: string
+  thesis: string
+  /** data: URL of a square logo, or undefined to fall back to a monogram */
+  logo?: string
+  /** index into the categorical palette; fixed at creation so color follows the entity */
+  slot: number
+  createdAt: string
+  archived?: boolean
+}
+
+export interface Task {
+  id: string
+  projectId: string
+  title: string
+  /** 1–5 */
+  difficulty: number
+  done: boolean
+  /** ISO date the task was first written */
+  createdOn: string
+  /** set during review for unfinished tasks */
+  fate?: 'carry' | 'drop'
+}
+
+export interface Ratings {
+  planning: number | null
+  alignment: number | null
+  satisfaction: number | null
+}
+
+export interface ProjectDay {
+  projectId: string
+  /** null until decided */
+  working: boolean | null
+  urgency: number | null
+  difficulty: number | null
+  morning: string
+  night: string
+  ratings: Ratings
+  /** true once yesterday's notes have been read in full */
+  readYesterday: boolean
+}
+
+export type Phase = 'center' | 'plan' | 'brief' | 'today' | 'review' | 'reveal' | 'closed'
+
+export interface Score {
+  /** percent change applied to the index, clamped to [-0.5, 1] */
+  delta: number
+  headline: string
+  rationale: string
+  source: 'claude' | 'local'
+  model?: string
+  at: string
+}
+
+export interface Day {
+  date: string
+  phase: Phase
+  startedAt: string
+  closedAt?: string
+  /** project ids in the order they were centered */
+  order: string[]
+  projects: Record<string, ProjectDay>
+  tasks: Task[]
+  /** index into `order` (center) or working list (plan/review) to resume a flow */
+  cursor: number
+  score?: Score
+  /** closed without review — no score, index unchanged */
+  skipped?: boolean
+}
+
+export interface Settings {
+  model: string
+}
+
+export interface Data {
+  version: 1
+  projects: Project[]
+  days: Record<string, Day>
+  /** carry-over pool: suggestions, never obligations */
+  backlog: Task[]
+  settings: Settings
+}
+
+/** What the scorer sees. Built in the renderer, scored in main. */
+export interface ScoreRequest {
+  date: string
+  projects: {
+    name: string
+    thesis: string
+    working: boolean
+    urgency: number | null
+    difficulty: number | null
+    morning: string
+    night: string
+    ratings: Ratings
+    tasks: { title: string; difficulty: number; done: boolean }[]
+  }[]
+  recent: { date: string; delta: number }[]
+  model: string
+}
+
+export interface KeyStatus {
+  hasKey: boolean
+  source: 'env' | 'stored' | null
+}
+
+export interface Bridge {
+  kind: 'electron' | 'web'
+  load(): Promise<Data | null>
+  save(data: Data): Promise<void>
+  keyStatus(): Promise<KeyStatus>
+  setKey(key: string | null): Promise<KeyStatus>
+  score(req: ScoreRequest): Promise<Score>
+  dataLocation(): Promise<string>
+  revealData(): Promise<void>
+}
+
+export const DEFAULT_MODEL = 'claude-opus-5-5'
+export const MIN_MORNING_WORDS = 100
+export const MIN_NIGHT_WORDS = 30
