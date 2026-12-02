@@ -195,8 +195,7 @@
 }
 
 :root[data-look='daylight'] .icon-btn:hover,
-:root[data-look='daylight'] .pips-btn:hover,
-:root[data-look='daylight'] .edit-btn:hover {
+:root[data-look='daylight'] .pips-btn:hover {
   background: rgb(var(--ink) / 0.08);
 }
 
@@ -245,15 +244,13 @@
 }
 
 :root[data-look='daylight'] .journal.tier-3 .journal-fill {
-  background: var(--spectrum);
-  background-size: 200% 100%;
+  background: none;
   box-shadow: 0 0 14px rgb(var(--ink) / 0.35);
 }
 
 :root[data-look='daylight'] .read-block p {
-  font-family: var(--serif);
-  font-size: 22px;
-  line-height: 1.5;
+  font-size: 17px;
+  line-height: 1.7;
   color: var(--fg-2);
 }
 
@@ -324,8 +321,7 @@
 }
 
 :root[data-look='daylight'] .composer input {
-  font-family: var(--serif);
-  font-size: 30px;
+  font-size: 22px;
   letter-spacing: -0.01em;
 }
 
@@ -473,6 +469,46 @@
   text-decoration-color: rgb(var(--ink) / 0.3);
 }
 
+:root[data-look='daylight'] li.skipped .check {
+  box-shadow: inset 0 0 0 1.5px rgb(var(--ink) / 0.22);
+}
+
+:root[data-look='daylight'] .checks li:hover,
+:root[data-look='daylight'] .focus-list li:hover {
+  background: rgb(var(--ink) / 0.05);
+}
+
+:root[data-look='daylight'] .checks li.selected {
+  background: rgb(var(--ink) / 0.09);
+  box-shadow: inset 0 0 0 1.5px rgb(var(--ink) / 0.5);
+}
+
+:root[data-look='daylight'] .action-bar {
+  background: rgb(var(--ink) / 0.94);
+  color: rgb(var(--paper));
+  box-shadow: 0 24px 60px -22px rgb(var(--ink) / 0.7);
+}
+
+:root[data-look='daylight'] .action.confirm {
+  background: rgb(var(--paper));
+  color: rgb(var(--ink));
+}
+
+:root[data-look='daylight'] .action:focus-visible {
+  outline-color: currentColor;
+}
+
+:root[data-look='daylight'] .focus-finish {
+  background: rgb(var(--ink));
+  color: rgb(var(--paper));
+}
+
+:root[data-look='daylight'] .focus-project {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 13.5px;
+}
+
 /* ───────── review ───────── */
 
 :root[data-look='daylight'] .fate {
@@ -519,10 +555,8 @@
 }
 
 :root[data-look='daylight'] .verdict-text p {
-  font-family: var(--serif);
-  font-style: italic;
-  font-size: 22px;
-  line-height: 1.4;
+  font-size: 17px;
+  line-height: 1.65;
   color: var(--fg-2);
 }
 

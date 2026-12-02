@@ -14,6 +14,7 @@ How to judge:
 - Weight work by difficulty and by the urgency/difficulty the person assigned each project that morning (each on a 1, 2, 5, 10 scale, as is each task's difficulty). Finishing hard, urgent things counts far more than volume.
 - Their own ratings matter: Planning (did the tasks account for what matters), Alignment (did the work move the needle or just fill time), Satisfaction (are they proud of it).
 - Read both journal entries. Compare morning intent against the night's account. Honest struggle that still moved the right thing forward is not a failure. Busy days that dodged the real work are not great days.
+- A task marked skipped was set aside on purpose during the day. It is not a miss by default. Judge from the journal whether letting it go was a sound call or a way around the real work.
 - A deliberately light day that did exactly what it set out to do can still score well.
 - Use the recent history only to stay calibrated. Do not inflate; most days are not perfect, and perfect must mean perfect.
 

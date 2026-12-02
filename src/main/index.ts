@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, safeStorage, shell, nativeTheme } from 'electron'
+import { app, BrowserWindow, ipcMain, safeStorage, screen, shell, nativeTheme, type Rectangle } from 'electron'
 import { join } from 'node:path'
 import { promises as fs, existsSync } from 'node:fs'
 import type { Data, DbStatus, KeyStatus, Score, ScoreRequest } from '../shared/types'
@@ -79,13 +79,69 @@ async function score(req: ScoreRequest): Promise<Score> {
   }
 }
 
+const MIN_SIZE = { width: 980, height: 680 }
+const FLOAT = { width: 340, minHeight: 96, margin: 20 }
+
+/** The window's bounds from before it floated; null while it is a normal window. */
+let unfloated: Rectangle | null = null
+/** Where the widget was last left, so it comes back to the same spot. */
+let floatedAt: { x: number; y: number } | null = null
+
+const clamp = (n: number, lo: number, hi: number) => Math.min(Math.max(n, lo), Math.max(lo, hi))
+
+function setFloating(win: BrowserWindow, height: number | null) {
+  if (height === null) {
+    if (!unfloated) return
+    const { x, y } = win.getBounds()
+    floatedAt = { x, y }
+    win.setAlwaysOnTop(false)
+    win.setVisibleOnAllWorkspaces(false, { skipTransformProcessType: true })
+    win.setResizable(true)
+    win.setBounds(unfloated, true)
+    win.setMinimumSize(MIN_SIZE.width, MIN_SIZE.height)
+    win.setWindowButtonVisibility(true)
+    unfloated = null
+    return
+  }
+
+  if (!unfloated && win.isFullScreen()) {
+    win.once('leave-full-screen', () => setFloating(win, height))
+    win.setFullScreen(false)
+    return
+  }
+
+  const from = unfloated ? win.getBounds() : (floatedAt ?? win.getBounds())
+  const area = screen.getDisplayMatching({ x: from.x, y: from.y, width: FLOAT.width, height: FLOAT.minHeight }).workArea
+  const h = clamp(Math.round(height), FLOAT.minHeight, area.height - FLOAT.margin * 2)
+  const at = unfloated || floatedAt ? from : { x: area.x + area.width, y: area.y }
+  const bounds = {
+    x: clamp(at.x, area.x + FLOAT.margin, area.x + area.width - FLOAT.width - FLOAT.margin),
+    y: clamp(at.y, area.y + FLOAT.margin, area.y + area.height - h - FLOAT.margin),
+    width: FLOAT.width,
+    height: h
+  }
+
+  if (unfloated) {
+    if (win.getBounds().height !== h) win.setBounds(bounds, true)
+    return
+  }
+  unfloated = win.getNormalBounds()
+  win.setMinimumSize(FLOAT.width, FLOAT.minHeight)
+  win.setWindowButtonVisibility(false)
+  win.setAlwaysOnTop(true, 'floating')
+  win.setVisibleOnAllWorkspaces(true, { skipTransformProcessType: true })
+  win.setBounds(bounds, true)
+  win.setResizable(false)
+}
+
 function createWindow() {
   nativeTheme.themeSource = 'dark'
+  unfloated = null
   const win = new BrowserWindow({
     width: 1320,
     height: 860,
-    minWidth: 980,
-    minHeight: 680,
+    minWidth: MIN_SIZE.width,
+    minHeight: MIN_SIZE.height,
     show: false,
     backgroundColor: '#000000',
     titleBarStyle: 'hiddenInset',
@@ -115,6 +171,10 @@ app.whenReady().then(async () => {
   ipcMain.handle('key:status', () => keyStatus())
   ipcMain.handle('key:set', (_e, key: string | null) => setKey(key))
   ipcMain.handle('score:day', (_e, req: ScoreRequest) => score(req))
+  ipcMain.handle('window:float', (e, height: unknown) => {
+    const win = BrowserWindow.fromWebContents(e.sender)
+    if (win) setFloating(win, typeof height === 'number' && Number.isFinite(height) ? height : null)
+  })
 
   createWindow()
   app.on('activate', () => {

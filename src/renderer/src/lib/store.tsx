@@ -197,10 +197,14 @@ export function sweepAbandoned(draft: Data, today: string) {
   }
 }
 
+/** Skipped tasks were let go on purpose, so they never carry over. */
 export function moveToBacklog(draft: Data, t: Task) {
-  if (draft.backlog.some((b) => b.id === t.id)) return
+  if (t.skipped || draft.backlog.some((b) => b.id === t.id)) return
   draft.backlog.push({ ...t, done: false, fate: undefined })
 }
+
+/** What's still part of the day's plan: everything that wasn't skipped. */
+export const planned = (tasks: Task[]): Task[] => tasks.filter((t) => !t.skipped)
 
 /** Load in difficulty-points for a day. */
 export const load = (tasks: Task[]): number => tasks.reduce((s, t) => s + t.difficulty, 0)

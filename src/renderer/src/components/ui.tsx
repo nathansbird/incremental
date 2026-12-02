@@ -140,6 +140,33 @@ export function Pips({ n }: { n: number }) {
   )
 }
 
+/** A task's state glyph: empty while open, ticked when done, a dash when skipped. Read-only. */
+export function Check({ done, skipped }: { done: boolean; skipped?: boolean }) {
+  return (
+    <span className="check">
+      {skipped ? (
+        <svg viewBox="0 0 16 16">
+          <line x1="5" y1="8" x2="11" y2="8" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+        </svg>
+      ) : (
+        <motion.svg viewBox="0 0 16 16" initial={false} animate={{ opacity: done ? 1 : 0, scale: done ? 1 : 0.5 }}>
+          <motion.path
+            d="M3.5 8.5l3 3 6-7"
+            fill="none"
+            stroke="#000"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            initial={false}
+            animate={{ pathLength: done ? 1 : 0 }}
+            transition={{ duration: 0.35, ease }}
+          />
+        </motion.svg>
+      )}
+    </span>
+  )
+}
+
 /** Single-line editor for a title. Enter or blur commits, Escape cancels; an empty title is never committed. */
 export function TitleInput({
   value,
@@ -322,10 +349,11 @@ export function Rise({ children, i = 0, className = '' }: { children: ReactNode;
   )
 }
 
-export function Screen({ children, className = '' }: { children: ReactNode; className?: string }) {
+export function Screen({ children, className = '', onClick }: { children: ReactNode; className?: string; onClick?: () => void }) {
   return (
     <motion.main
       className={`screen ${className}`}
+      onClick={onClick}
       initial={{ opacity: 0, filter: 'blur(10px)' }}
       animate={{ opacity: 1, filter: 'blur(0px)' }}
       exit={{ opacity: 0, filter: 'blur(10px)' }}

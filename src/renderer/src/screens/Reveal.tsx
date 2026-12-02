@@ -35,7 +35,7 @@ function buildRequest(data: Data, date: string): ScoreRequest {
           morning: pd.morning,
           night: pd.night,
           ratings: pd.ratings,
-          tasks: tasksFor(day, id).map((t) => ({ title: t.title, difficulty: t.difficulty, done: t.done }))
+          tasks: tasksFor(day, id).map((t) => ({ title: t.title, difficulty: t.difficulty, done: t.done, ...(t.skipped && { skipped: true }) }))
         }
       })
   }

@@ -22,6 +22,8 @@ export interface Task {
   createdOn: string
   /** set during review for unfinished tasks */
   fate?: 'carry' | 'drop'
+  /** set aside during the day: out of the plan, never carried over, not counted as a miss */
+  skipped?: boolean
 }
 
 export interface Ratings {
@@ -97,7 +99,7 @@ export interface ScoreRequest {
     morning: string
     night: string
     ratings: Ratings
-    tasks: { title: string; difficulty: number; done: boolean }[]
+    tasks: { title: string; difficulty: number; done: boolean; skipped?: boolean }[]
   }[]
   recent: { date: string; delta: number }[]
   model: string
@@ -124,6 +126,8 @@ export interface Bridge {
   keyStatus(): Promise<KeyStatus>
   setKey(key: string | null): Promise<KeyStatus>
   score(req: ScoreRequest): Promise<Score>
+  /** Shrink the window into an always-on-top widget of this content height; null restores it. */
+  float(height: number | null): Promise<void>
 }
 
 export const DEFAULT_MODEL = 'claude-opus-5-5'

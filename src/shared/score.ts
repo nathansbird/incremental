@@ -13,7 +13,7 @@ export const clampDelta = (d: number): number =>
  */
 export function localScore(req: ScoreRequest): Score {
   const working = req.projects.filter((p) => p.working)
-  const tasks = working.flatMap((p) => p.tasks)
+  const tasks = working.flatMap((p) => p.tasks).filter((t) => !t.skipped)
   const total = tasks.reduce((s, t) => s + t.difficulty, 0)
   const done = tasks.filter((t) => t.done).reduce((s, t) => s + t.difficulty, 0)
   const completion = total > 0 ? done / total : null

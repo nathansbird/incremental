@@ -83,7 +83,8 @@ const TABLES: Table[] = [
           difficulty: t.difficulty,
           done: t.done,
           created_on: t.createdOn,
-          fate: t.fate ?? null
+          fate: t.fate ?? null,
+          skipped: !!t.skipped
         }))
       )
   },
@@ -250,7 +251,8 @@ export async function load(): Promise<Data> {
       difficulty: r.difficulty,
       done: r.done,
       createdOn: r.created_on,
-      ...(r.fate && { fate: r.fate })
+      ...(r.fate && { fate: r.fate }),
+      ...(r.skipped && { skipped: true })
     })
   }
 

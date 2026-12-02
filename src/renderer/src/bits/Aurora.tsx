@@ -3,6 +3,7 @@
 
 import { useEffect, useRef, type CSSProperties } from 'react';
 import './Aurora.css';
+import { onAmbient, wake as wakeAmbient } from '../lib/ambient';
 
 export interface AuroraProps {
   colorStops?: string[];
@@ -362,7 +363,6 @@ const Aurora = ({
       reach: 0,
       reveal: settingsRef.current.intro && !reduce ? 0 : 1
     };
-    let raf = 0;
     let last = 0;
     let visible = true;
 
@@ -393,16 +393,13 @@ const Aurora = ({
     };
 
     const frame = (now: number) => {
-      raf = 0;
-      if (!visible || document.hidden) return;
+      if (!visible) return false;
       const s = settingsRef.current;
-      const dt = last ? clamp((now - last) / 1000, 0.0005, 0.05) : 1 / 60;
+      const dt = last ? clamp((now - last) / 1000, 0.0005, 0.3) : 1 / 60;
       last = now;
       if (s.paused) {
-        state.reveal = 1;
-        render();
         last = 0;
-        return;
+        return false;
       }
       const motion = reduce ? 0 : 1;
       state.clock += dt * s.speed * motion;
@@ -418,11 +415,7 @@ const Aurora = ({
       if (!s.intro || reduce) state.reveal = 1;
       else if (state.reveal < 1) state.reveal = Math.min(1, state.reveal + dt / INTRO_SECONDS);
       render();
-      raf = requestAnimationFrame(frame);
-    };
-
-    const wake = () => {
-      if (!raf && visible && !document.hidden) raf = requestAnimationFrame(frame);
+      return engaged || state.reach > 0.002 || state.reveal < 1;
     };
 
     const resize = () => {
@@ -435,7 +428,6 @@ const Aurora = ({
       canvas.width = Math.max(1, Math.round(width * ratio));
       canvas.height = Math.max(1, Math.round(height * ratio));
       render();
-      wake();
     };
 
     const onPointerMove = (event: PointerEvent) => {
@@ -449,7 +441,7 @@ const Aurora = ({
         state.px = (pointer.x - rect.width / 2) / Math.max(1, rect.height);
         state.py = s.flip ? 1 - pointer.y / Math.max(1, rect.height) : pointer.y / Math.max(1, rect.height);
       }
-      if (!settingsRef.current.paused) wake();
+      if (settingsRef.current.mouseInteraction && !settingsRef.current.paused) wakeAmbient();
     };
 
     const onPointerUp = (event: PointerEvent) => {
@@ -462,7 +454,6 @@ const Aurora = ({
 
     const onVisibility = () => {
       last = 0;
-      wake();
     };
 
     const resizeObserver = new ResizeObserver(resize);
@@ -471,7 +462,7 @@ const Aurora = ({
       visible = entries.some(entry => entry.isIntersecting);
       if (visible) {
         last = 0;
-        wake();
+        wakeAmbient();
       }
     });
     intersection.observe(container);
@@ -482,6 +473,7 @@ const Aurora = ({
     document.documentElement.addEventListener('pointerleave', onPointerLeave);
     document.addEventListener('visibilitychange', onVisibility);
     resize();
+    const stop = onAmbient(frame);
 
     let lastDpr = settingsRef.current.dpr;
     wakeRef.current = () => {
@@ -491,12 +483,12 @@ const Aurora = ({
         resize();
         return;
       }
-      if (!raf) render();
-      wake();
+      if (s.paused) state.reveal = 1;
+      render();
     };
 
     return () => {
-      cancelAnimationFrame(raf);
+      stop();
       wakeRef.current = null;
       resizeObserver.disconnect();
       intersection.disconnect();

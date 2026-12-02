@@ -1,8 +1,8 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { WORDS, type Ratings } from '../../../shared/types'
 import { useEnergy } from '../lib/scene'
-import { Button, SUBMIT_KEYS, Display, Journal, Label, Pips, Scale, Screen, Steps, ease, useSubmitKey } from '../components/ui'
-import { moveToBacklog, projectById, tasksFor, useStore, workingOrder } from '../lib/store'
+import { Button, Check, SUBMIT_KEYS, Display, Journal, Label, Pips, Scale, Screen, Steps, ease, useSubmitKey } from '../components/ui'
+import { moveToBacklog, planned, projectById, tasksFor, useStore, workingOrder } from '../lib/store'
 import { wordCount } from '../lib/text'
 
 const QUESTIONS: { key: keyof Ratings; label: string; low: string; high: string }[] = [
@@ -45,7 +45,9 @@ export function Review({ date }: { date: string }) {
 
   const project = projectById(data, id)!
   const pd = day.projects[id]
-  const tasks = tasksFor(day, id)
+  const all = tasksFor(day, id)
+  const tasks = planned(all)
+  const skipped = all.filter((t) => t.skipped)
   const last = cursor >= order.length - 1
   const ready = wordCount(pd.night) >= WORDS.required && QUESTIONS.every((q) => pd.ratings[q.key] !== null)
 
@@ -115,6 +117,14 @@ export function Review({ date }: { date: string }) {
                         </button>
                       </div>
                     )}
+                  </li>
+                ))}
+                {skipped.map((t) => (
+                  <li key={t.id} className="skipped">
+                    <Check done={false} skipped />
+                    <span className="check-title">{t.title}</span>
+                    <Pips n={t.difficulty} />
+                    <span className="mono skipped-tag">skipped</span>
                   </li>
                 ))}
               </ul>

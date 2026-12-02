@@ -1,12 +1,14 @@
 import { AnimatePresence } from 'framer-motion'
-import { useEffect, useState, type ReactElement } from 'react'
+import { useCallback, useEffect, useState, type ReactElement } from 'react'
 import { indexSeries } from '../../shared/score'
+import { bridge } from './lib/bridge'
 import { dateKey } from './lib/date'
 import { setScene, type Scene } from './lib/scene'
-import { DataProvider, activeProjects, load, newDay, pendingDay, sweepAbandoned, useStore } from './lib/store'
+import { DataProvider, activeProjects, load, newDay, pendingDay, planned, sweepAbandoned, useStore } from './lib/store'
 import Backdrop from './daylight/Backdrop'
 import { Brief } from './screens/Brief'
 import { Center } from './screens/Center'
+import { Focus } from './screens/Focus'
 import { Closed, Gate, History, Settings } from './screens/Misc'
 import { Plan } from './screens/Plan'
 import { Projects } from './screens/Projects'
@@ -39,6 +41,16 @@ function Router() {
   const [setup, setSetup] = useState(noProjects)
   const pending = pendingDay(data, today)
   const day = data.days[today]
+  const [focus, setFocus] = useState<string[] | null>(null)
+  const focusing = !!focus && !setup && !overlay && !pending && day?.phase === 'today'
+  const exitFocus = useCallback(() => setFocus(null), [])
+
+  // Also runs on mount, so a reloaded renderer never stays stuck in a floating window.
+  useEffect(() => {
+    if (focusing) return
+    setFocus(null)
+    void bridge.float(null)
+  }, [focusing])
 
   useEffect(() => {
     if (noProjects) setSetup(true)
@@ -72,19 +84,26 @@ function Router() {
     if (pending.phase === 'today') screen = <Gate date={pending.date} today={today} />
     else if (pending.phase === 'review') screen = <Review date={pending.date} />
     else screen = <Reveal date={pending.date} />
+  } else if (focusing) {
+    key = `${today}:focus`
+    screen = <Focus date={today} ids={focus} onExit={exitFocus} />
+  } else if (day?.phase === 'today') {
+    key = `${today}:today`
+    screen = <Today date={today} onFocus={setFocus} />
   } else if (day) {
     key = `${today}:${day.phase}`
-    const P = { center: Center, plan: Plan, brief: Brief, today: Today, review: Review, reveal: Reveal, closed: Closed }[day.phase]
+    const P = { center: Center, plan: Plan, brief: Brief, review: Review, reveal: Reveal, closed: Closed }[day.phase]
     screen = <P date={today} />
   } else key = 'blank'
 
   // Tell the backdrop where we are. `shown` is the day on screen (a pending one wins).
   const shown = pending ?? day
   const phase = (setup ? 'setup' : overlay ?? (pending?.phase === 'today' ? 'gate' : shown?.phase) ?? 'blank') as Scene['phase']
-  const total = shown ? load(shown.tasks) : 0
+  const plan = shown ? planned(shown.tasks) : []
+  const total = load(plan)
   const sceneKey = JSON.stringify({
     phase,
-    progress: total ? load(shown!.tasks.filter((t) => t.done)) / total : 0,
+    progress: total ? load(plan.filter((t) => t.done)) / total : 0,
     delta: shown?.score?.delta ?? null
   })
   useEffect(() => setScene(JSON.parse(sceneKey)), [sceneKey])
@@ -95,22 +114,24 @@ function Router() {
 
   return (
     <>
-      <nav className={`chrome ${flowing ? 'hushed' : ''}`}>
-        <div className="wordmark mono">incremental</div>
-        {!setup && (
-          <div className="chrome-links mono">
-            <button onClick={() => setOverlay(overlay === 'history' ? null : 'history')} className={overlay === 'history' ? 'on' : ''}>
-              {index.toFixed(4)}
-            </button>
-            <button onClick={() => setOverlay(overlay === 'projects' ? null : 'projects')} className={overlay === 'projects' ? 'on' : ''}>
-              projects
-            </button>
-            <button onClick={() => setOverlay(overlay === 'settings' ? null : 'settings')} className={overlay === 'settings' ? 'on' : ''}>
-              settings
-            </button>
-          </div>
-        )}
-      </nav>
+      {!focusing && (
+        <nav className={`chrome ${flowing ? 'hushed' : ''}`}>
+          <div className="wordmark mono">incremental</div>
+          {!setup && (
+            <div className="chrome-links mono">
+              <button onClick={() => setOverlay(overlay === 'history' ? null : 'history')} className={overlay === 'history' ? 'on' : ''}>
+                {index.toFixed(4)}
+              </button>
+              <button onClick={() => setOverlay(overlay === 'projects' ? null : 'projects')} className={overlay === 'projects' ? 'on' : ''}>
+                projects
+              </button>
+              <button onClick={() => setOverlay(overlay === 'settings' ? null : 'settings')} className={overlay === 'settings' ? 'on' : ''}>
+                settings
+              </button>
+            </div>
+          )}
+        </nav>
+      )}
       <AnimatePresence mode="wait">{screen && <Keyed key={key}>{screen}</Keyed>}</AnimatePresence>
     </>
   )

@@ -4,6 +4,7 @@
 import React, { useEffect, useRef } from 'react';
 
 import './Noise.css';
+import { onAmbient } from '../lib/ambient';
 
 export type NoiseBlendMode = 'normal' | 'overlay' | 'soft-light' | 'multiply' | 'screen' | 'difference';
 
@@ -138,6 +139,7 @@ const Noise = ({
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
   const blend = BLENDS.includes(blendMode) ? blendMode : 'normal';
+  const showDust = dust > 0 || scratches > 0;
 
   useEffect(() => {
     const grain = grainRef.current;
@@ -156,15 +158,22 @@ const Noise = ({
     };
   }, [contrast, colored]);
 
+  useEffect(
+    () => () => {
+      if (urlRef.current) URL.revokeObjectURL(urlRef.current);
+      urlRef.current = '';
+    },
+    []
+  );
+
   useEffect(() => {
     const root = rootRef.current;
     const grain = grainRef.current;
     const canvas = dustRef.current;
     const ctx = canvas?.getContext('2d');
-    if (!root || !grain || !canvas || !ctx) return undefined;
+    if (!root || !grain) return undefined;
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     const scratchList: { x: number; age: number; life: number; weight: number; light: boolean; phase: number }[] = [];
-    let raf = 0;
     let last = 0;
     let roll = 0;
     let visible = true;
@@ -173,6 +182,7 @@ const Noise = ({
     let height = 1;
 
     const paintDust = (s: typeof settings, step: number) => {
+      if (!canvas || !ctx) return;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -234,17 +244,19 @@ const Noise = ({
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       width = Math.max(1, root.clientWidth);
       height = Math.max(1, root.clientHeight);
-      canvas.width = Math.round(width * dpr);
-      canvas.height = Math.round(height * dpr);
+      if (canvas) {
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+      }
       paintDust(settingsRef.current, 0);
     };
 
     const tick = (now: number) => {
-      raf = 0;
-      if (!alive) return;
+      if (!alive || !visible) return false;
       const s = settingsRef.current;
       const rate = reduce ? 0 : s.fps;
-      if (rate > 0 && now - last >= 1000 / rate) {
+      // frame timestamps land up to a frame early against the ambient interval
+      if (rate > 0 && now - last >= 1000 / rate - 10) {
         const step = last ? Math.min(0.2, (now - last) / 1000) : 1 / rate;
         last = now;
         const span = TILE * s.size;
@@ -254,14 +266,10 @@ const Noise = ({
         linesRef.current?.style.setProperty('background-position', `0 ${roll}px`);
         paintDust(s, step);
       }
-      if (visible && rate > 0) raf = requestAnimationFrame(tick);
+      return false;
     };
 
-    const wake = () => {
-      paintDust(settingsRef.current, 0);
-      if (raf || !alive || !visible) return;
-      raf = requestAnimationFrame(tick);
-    };
+    const wake = () => paintDust(settingsRef.current, 0);
     wakeRef.current = wake;
 
     const resizeObserver = new ResizeObserver(resize);
@@ -272,18 +280,16 @@ const Noise = ({
     });
     visibility.observe(root);
     resize();
-    wake();
+    const stop = onAmbient(tick);
 
     return () => {
       alive = false;
-      cancelAnimationFrame(raf);
+      stop();
       wakeRef.current = null;
       resizeObserver.disconnect();
       visibility.disconnect();
-      if (urlRef.current) URL.revokeObjectURL(urlRef.current);
-      urlRef.current = '';
     };
-  }, []);
+  }, [showDust]);
 
   useEffect(() => {
     wakeRef.current?.();
@@ -305,7 +311,7 @@ const Noise = ({
           backgroundSize: `${TILE * settings.size}px ${TILE * settings.size}px`
         }}
       />
-      <canvas ref={dustRef} className="noise__dust" />
+      {showDust && <canvas ref={dustRef} className="noise__dust" />}
       {scanlines > 0 && (
         <div ref={linesRef} className="noise__lines" style={{ opacity: clamp(scanlines, 0, 1), mixBlendMode: blend }} />
       )}

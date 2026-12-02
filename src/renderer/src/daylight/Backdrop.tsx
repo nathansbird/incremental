@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom'
 import Aurora from '../bits/Aurora'
 import BlurText from '../bits/BlurText'
 import Noise from '../bits/Noise'
+import { onAmbient, wake } from '../lib/ambient'
 import { getScene, useScene, type Scene } from '../lib/scene'
 
 /**
@@ -211,35 +212,12 @@ function SkyCanvas() {
     const onMove = (e: PointerEvent) => {
       ptr.x = e.clientX / window.innerWidth - 0.5
       ptr.y = e.clientY / window.innerHeight - 0.5
+      wake()
     }
-    const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
-      el.width = Math.floor(window.innerWidth * dpr)
-      el.height = Math.floor(window.innerHeight * dpr)
-      gl.viewport(0, 0, el.width, el.height)
-    }
-    resize()
-    window.addEventListener('resize', resize)
-    window.addEventListener('pointermove', onMove)
-
-    let raf = 0
-    const start = performance.now()
-    let last = start
-    const frame = (now: number) => {
-      const tg = target(getScene())
-      // time-based easing: the sky settles in about a second at any frame rate
-      const k = reduce ? 1 : 1 - Math.exp(-Math.min(0.1, (now - last) / 1000) * 3.4)
-      last = now
-      for (const key of ['zen', 'mid', 'hor', 'sunCol', 'hazeCol'] as const) for (let i = 0; i < 3; i++) cur[key][i] += (tg[key][i] - cur[key][i]) * k
-      cur.sun[0] += (tg.sun[0] - cur.sun[0]) * k
-      cur.sun[1] += (tg.sun[1] - cur.sun[1]) * k
-      cur.sunAmt += (tg.sunAmt - cur.sunAmt) * k
-      cur.stars += (tg.stars - cur.stars) * k
-      cur.haze += (tg.haze - cur.haze) * k
-      ptr.cx += (ptr.x - ptr.cx) * 0.04
-      ptr.cy += (ptr.y - ptr.cy) * 0.04
+    let time = reduce ? 20 : 0
+    const paint = () => {
       gl.uniform2f(u.res, el.width, el.height)
-      gl.uniform1f(u.time, reduce ? 20 : (now - start) / 1000)
+      gl.uniform1f(u.time, time)
       gl.uniform3fv(u.zen, cur.zen)
       gl.uniform3fv(u.mid, cur.mid)
       gl.uniform3fv(u.hor, cur.hor)
@@ -250,11 +228,54 @@ function SkyCanvas() {
       gl.uniform1f(u.stars, cur.stars)
       gl.uniform1f(u.haze, cur.haze)
       gl.drawArrays(gl.TRIANGLES, 0, 3)
-      raf = requestAnimationFrame(frame)
     }
-    raf = requestAnimationFrame(frame)
+    // sizing a canvas clears it, so it is repainted at once rather than on the next tick
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
+      el.width = Math.floor(window.innerWidth * dpr)
+      el.height = Math.floor(window.innerHeight * dpr)
+      gl.viewport(0, 0, el.width, el.height)
+      paint()
+    }
+    resize()
+    window.addEventListener('resize', resize)
+    window.addEventListener('pointermove', onMove)
+
+    const start = performance.now()
+    let last = start
+    let settled = false
+    const frame = (now: number) => {
+      const tg = target(getScene())
+      // the first frame of a transition follows a long ambient gap; easing across that gap would pop
+      const dt = Math.min(settled ? 1 / 60 : 0.1, (now - last) / 1000)
+      last = now
+      // time-based easing: the sky settles in about a second at any frame rate
+      const k = reduce ? 1 : 1 - Math.exp(-dt * 3.4)
+      const kp = 1 - Math.exp(-dt * 4.9)
+      let gap = 0
+      const ease = (from: number, to: number, rate: number, weight = 1) => {
+        gap = Math.max(gap, Math.abs(to - from) * weight)
+        return from + (to - from) * rate
+      }
+      for (const key of ['zen', 'mid', 'hor', 'sunCol', 'hazeCol'] as const) for (let i = 0; i < 3; i++) cur[key][i] = ease(cur[key][i], tg[key][i], k)
+      cur.sun[0] = ease(cur.sun[0], tg.sun[0], k)
+      cur.sun[1] = ease(cur.sun[1], tg.sun[1], k)
+      cur.sunAmt = ease(cur.sunAmt, tg.sunAmt, k)
+      cur.stars = ease(cur.stars, tg.stars, k)
+      cur.haze = ease(cur.haze, tg.haze, k)
+      ptr.cx = ease(ptr.cx, ptr.x, kp, 0.2)
+      ptr.cy = ease(ptr.cy, ptr.y, kp, 0.2)
+      const still = gap < 0.002
+      const frozen = reduce && still && settled
+      settled = still
+      if (frozen) return false
+      if (!reduce) time = (now - start) / 1000
+      paint()
+      return !still
+    }
+    const stop = onAmbient(frame)
     return () => {
-      cancelAnimationFrame(raf)
+      stop()
       window.removeEventListener('resize', resize)
       window.removeEventListener('pointermove', onMove)
     }
@@ -293,6 +314,8 @@ function NightLights({ scene }: { scene: Scene }) {
 
 export default function Backdrop() {
   const scene = useScene()
+  const burst = scene.phase === 'reveal' && scene.energy > 1.2
+  useEffect(() => wake(burst ? 1600 : 0), [scene, burst])
   return (
     <>
       <SkyCanvas />
