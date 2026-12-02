@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { WORDS, type Ratings } from '../../../shared/types'
 import { useEnergy } from '../lib/scene'
-import { Button, Check, SUBMIT_KEYS, Display, Journal, Label, Pips, Scale, Screen, Steps, ease, useSubmitKey } from '../components/ui'
+import { Button, Check, SUBMIT_KEYS, Display, Journal, Label, Pips, Scale, Screen, Steps, ease, sharp, useSubmitKey } from '../components/ui'
 import { moveToBacklog, planned, projectById, tasksFor, useStore, workingOrder } from '../lib/store'
 import { wordCount } from '../lib/text'
 
@@ -75,7 +75,7 @@ export function Review({ date }: { date: string }) {
           key={id}
           className="col wide"
           initial={{ opacity: 0, y: 24, filter: 'blur(10px)' }}
-          animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+          animate={{ opacity: 1, y: 0, ...sharp }}
           exit={{ opacity: 0, y: -24, filter: 'blur(10px)' }}
           transition={{ duration: 0.7, ease }}
         >

@@ -4,7 +4,7 @@ import type { Data, ScoreRequest } from '../../../shared/types'
 import { indexSeries, type IndexPoint } from '../../../shared/score'
 import { IndexChart } from '../components/charts'
 import { useEnergy } from '../lib/scene'
-import { Button, SUBMIT_KEYS, Label, Roll, Screen, ease, useSubmitKey } from '../components/ui'
+import { Button, SUBMIT_KEYS, Label, Roll, Screen, ease, sharp, useSubmitKey } from '../components/ui'
 import { bridge } from '../lib/bridge'
 import { longDate } from '../lib/date'
 import { projectById, tasksFor, useStore } from '../lib/store'
@@ -123,7 +123,7 @@ export function Reveal({ date }: { date: string }) {
             <motion.div
               className={`delta ${score.delta >= 0 ? 'up' : 'down'}`}
               initial={{ opacity: 0, scale: 0.86, filter: 'blur(24px)' }}
-              animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
+              animate={{ opacity: 1, scale: 1, ...sharp }}
               transition={{ duration: 1.6, delay: 0.4, ease }}
             >
               <Roll to={score.delta} format={(v) => pct(v)} duration={2.2} delay={0.5} />

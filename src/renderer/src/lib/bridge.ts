@@ -43,8 +43,7 @@ const web: Bridge = {
   async score(req) {
     await new Promise((r) => setTimeout(r, 1400))
     return localScore(req)
-  },
-  async float() {}
+  }
 }
 
 export const bridge: Bridge = window.incremental ?? web

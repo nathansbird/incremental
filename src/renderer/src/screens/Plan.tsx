@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
 import { DIFFICULTY_STEPS, type Task } from '../../../shared/types'
 import { useEnergy } from '../lib/scene'
-import { Button, SUBMIT_KEYS, Label, Pips, Rise, Scale, Screen, Steps, TitleInput, ease, useSubmitKey } from '../components/ui'
+import { Button, SUBMIT_KEYS, Label, Pips, Rise, Scale, Screen, Steps, TitleInput, ease, sharp, useSubmitKey } from '../components/ui'
 import { daysBetween } from '../lib/date'
 import { DEFAULT_DIFFICULTY, byDifficulty, load, nextDifficulty, projectById, tasksFor, useStore, workingOrder } from '../lib/store'
 import { uid } from '../lib/text'
@@ -81,7 +81,7 @@ export function Plan({ date }: { date: string }) {
           key={id}
           className="col"
           initial={{ opacity: 0, x: 40, filter: 'blur(10px)' }}
-          animate={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
+          animate={{ opacity: 1, x: 0, ...sharp }}
           exit={{ opacity: 0, x: -40, filter: 'blur(10px)' }}
           transition={{ duration: 0.7, ease }}
         >

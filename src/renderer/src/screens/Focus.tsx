@@ -1,12 +1,9 @@
-import { motion, useIsPresent } from 'framer-motion'
-import { useEffect, useLayoutEffect, useRef } from 'react'
-import { ExpandIcon } from '../components/icons'
-import { Check, Pips, ease } from '../components/ui'
-import { bridge } from '../lib/bridge'
+import { useEffect } from 'react'
+import { Button, Check, Label, Pips, Rise, Screen } from '../components/ui'
 import { useEnergy } from '../lib/scene'
 import { byDifficulty, load, planned, projectById, useStore } from '../lib/store'
 
-/** Focus mode: the window shrinks to a floating widget holding only the chosen tasks. Here a click does tick. */
+/** Focus mode: the window shows only the chosen tasks. Here a click does tick. */
 export function Focus({ date, ids, onExit }: { date: string; ids: string[]; onExit: () => void }) {
   const { data, update } = useStore()
   const day = data.days[date]
@@ -14,9 +11,6 @@ export function Focus({ date, ids, onExit }: { date: string; ids: string[]; onEx
   const left = tasks.filter((t) => !t.done).length
   const plan = planned(day.tasks)
   const total = load(plan)
-  const inner = useRef<HTMLDivElement>(null)
-  const present = useRef(true)
-  present.current = useIsPresent()
 
   useEnergy(0.2 + (total ? load(plan.filter((t) => t.done)) / total : 0) * 0.35)
 
@@ -24,16 +18,13 @@ export function Focus({ date, ids, onExit }: { date: string; ids: string[]; onEx
     if (tasks.length === 0) onExit()
   }, [tasks.length, onExit])
 
-  // The window is as tall as the list, and follows it as titles wrap or the footer appears.
-  useLayoutEffect(() => {
-    const el = inner.current
-    if (!el) return
-    const ro = new ResizeObserver(() => {
-      if (present.current) void bridge.float(Math.ceil(el.getBoundingClientRect().height))
-    })
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [])
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onExit()
+    }
+    window.addEventListener('keydown', on)
+    return () => window.removeEventListener('keydown', on)
+  }, [onExit])
 
   const toggle = (tid: string) =>
     update((d) => {
@@ -42,24 +33,21 @@ export function Focus({ date, ids, onExit }: { date: string; ids: string[]; onEx
     })
 
   return (
-    <motion.main
-      className="focus"
-      initial={{ opacity: 0, filter: 'blur(10px)' }}
-      animate={{ opacity: 1, filter: 'blur(0px)' }}
-      exit={{ opacity: 0, filter: 'blur(10px)' }}
-      transition={{ duration: 0.5, ease }}
-    >
-      <div className="focus-panel">
-        <div className="focus-inner" ref={inner}>
-          <header className="focus-head">
-            <span className="label">Focus</span>
-            <span className="focus-tools">
-              <span className="mono focus-left">{left ? `${left} left` : 'done'}</span>
-              <button className="icon-btn" title="Back to the overview" aria-label="Back to the overview" onClick={onExit}>
-                <ExpandIcon />
-              </button>
-            </span>
-          </header>
+    <Screen className="focus">
+      <div className="col narrow">
+        <Rise i={0} className="today-head">
+          <div>
+            <Label>Focus</Label>
+            <div className="today-progress mono">
+              <span className="big">{left || 'Done'}</span>
+              {left > 0 && <span className="of">left</span>}
+            </div>
+          </div>
+          <Button variant={left ? 'ghost' : 'primary'} onClick={onExit}>
+            Back to overview
+          </Button>
+        </Rise>
+        <Rise i={1} className="today-card focus-card">
           <ul className="focus-list">
             {tasks.map((t) => (
               <li key={t.id} className={t.done ? 'done' : ''} onClick={() => toggle(t.id)}>
@@ -72,13 +60,8 @@ export function Focus({ date, ids, onExit }: { date: string; ids: string[]; onEx
               </li>
             ))}
           </ul>
-          {left === 0 && tasks.length > 0 && (
-            <button className="focus-finish" onClick={onExit}>
-              All done. Back to the overview
-            </button>
-          )}
-        </div>
+        </Rise>
       </div>
-    </motion.main>
+    </Screen>
   )
 }

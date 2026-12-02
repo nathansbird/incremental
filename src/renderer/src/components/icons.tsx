@@ -60,9 +60,3 @@ export const CloseIcon = () => (
     <path d="M4 4l8 8M12 4l-8 8" />
   </Icon>
 )
-
-export const ExpandIcon = () => (
-  <Icon>
-    <path d="M9.5 3H13v3.5M13 3L9 7M6.5 13H3V9.5M3 13l4-4" />
-  </Icon>
-)

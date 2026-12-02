@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import type { Task } from '../../../shared/types'
 import { useEnergy } from '../lib/scene'
 import { CheckIcon, CircleIcon, CloseIcon, FocusIcon, PencilIcon, RestoreIcon, TrashIcon } from '../components/icons'
-import { Button, Check, Label, Pips, Rise, Screen, TitleInput, ease } from '../components/ui'
+import { Button, Check, Label, Pips, Rise, Screen, TitleInput, ease, sharp } from '../components/ui'
 import { longDate } from '../lib/date'
 import { SPECTRUM } from '../lib/palette'
 import { DEFAULT_DIFFICULTY, load, nextDifficulty, planned, projectById, tasksFor, useStore, workingOrder } from '../lib/store'
@@ -137,7 +137,7 @@ export function Today({ date, onFocus }: { date: string; onFocus: (ids: string[]
             <motion.div
               key={view}
               initial={{ opacity: 0, y: 10, filter: 'blur(6px)' }}
-              animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+              animate={{ opacity: 1, y: 0, ...sharp }}
               exit={{ opacity: 0, y: -10, filter: 'blur(6px)' }}
               transition={{ duration: 0.4, ease }}
             >
@@ -241,7 +241,7 @@ export function Today({ date, onFocus }: { date: string; onFocus: (ids: string[]
               className="action-bar"
               role="toolbar"
               initial={{ opacity: 0, y: 18, filter: 'blur(6px)' }}
-              animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+              animate={{ opacity: 1, y: 0, ...sharp }}
               exit={{ opacity: 0, y: 18, filter: 'blur(6px)' }}
               transition={{ duration: 0.35, ease }}
             >

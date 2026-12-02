@@ -693,7 +693,6 @@ textarea {
   letter-spacing: -0.025em;
   color: var(--fg-2);
   transition: all 0.45s var(--ease);
-  backdrop-filter: blur(12px);
 }
 
 .choice-opt:hover {
@@ -748,7 +747,6 @@ textarea {
   border-radius: 24px;
   border: 1px solid var(--line);
   background: var(--glass);
-  backdrop-filter: blur(20px);
 }
 
 .project-fields {
@@ -1114,7 +1112,6 @@ textarea {
   border-radius: 22px;
   padding: 20px 20px 12px;
   background: rgba(10, 10, 10, 0.55);
-  backdrop-filter: blur(24px);
 }
 
 .today-card-head {
@@ -1367,55 +1364,15 @@ li.skipped .check-title {
 /* ───────── focus ───────── */
 
 .focus {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  background: var(--glass);
+  padding-bottom: 104px;
 }
 
-.focus-panel {
-  width: 340px;
-  max-width: 100%;
-  max-height: 100%;
-  overflow-y: auto;
+.focus .col {
+  margin: auto 0;
 }
 
-.focus-panel::-webkit-scrollbar {
-  width: 0;
-}
-
-.focus-inner {
-  padding: 0 16px 12px;
-}
-
-.focus-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 46px;
-  -webkit-app-region: drag;
-}
-
-.focus-tools {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-right: -6px;
-}
-
-.focus-tools .icon-btn {
-  display: grid;
-  place-items: center;
-  color: var(--muted);
-  -webkit-app-region: no-drag;
-}
-
-.focus-left {
-  font-size: 11px;
-  color: var(--muted);
+.focus-card {
+  padding: 12px 20px;
 }
 
 .focus-list {
@@ -1427,11 +1384,11 @@ li.skipped .check-title {
 .focus-list li {
   display: grid;
   grid-template-columns: 20px 1fr auto;
-  gap: 12px;
+  gap: 14px;
   align-items: start;
   margin: 0 -10px;
-  padding: 9px 10px;
-  border-radius: 12px;
+  padding: 13px 10px;
+  border-radius: 14px;
   cursor: pointer;
   user-select: none;
   transition: background 0.2s;
@@ -1441,31 +1398,25 @@ li.skipped .check-title {
   background: rgba(255, 255, 255, 0.05);
 }
 
+.focus-list .check {
+  margin-top: 2px;
+}
+
 .focus-list .check-title {
   display: block;
+  font-size: 18px;
   line-height: 1.35;
 }
 
 .focus-list .pips {
-  height: 20px;
+  height: 24px;
 }
 
 .focus-project {
   display: block;
-  margin-top: 2px;
-  font-size: 11.5px;
+  margin-top: 3px;
+  font-size: 12.5px;
   color: var(--muted);
-}
-
-.focus-finish {
-  width: 100%;
-  margin-top: 8px;
-  height: 36px;
-  border-radius: 999px;
-  background: var(--fg);
-  color: var(--bg);
-  font-size: 13px;
-  font-weight: 500;
 }
 
 .all-done {
@@ -1657,7 +1608,6 @@ li.skipped .check-title {
   border-radius: 12px;
   background: rgba(12, 12, 12, 0.92);
   border: 1px solid var(--line-2);
-  backdrop-filter: blur(12px);
   font-size: 12px;
 }
 

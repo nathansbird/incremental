@@ -186,7 +186,6 @@
 :root[data-look='daylight'] .btn-ghost {
   border-color: var(--line-2);
   background: var(--glass);
-  backdrop-filter: blur(16px) saturate(1.3);
 }
 
 :root[data-look='daylight'] .btn-ghost:hover:not(:disabled) {
@@ -277,7 +276,6 @@
   letter-spacing: -0.01em;
   background: var(--card);
   border-color: var(--card-edge);
-  backdrop-filter: blur(22px) saturate(1.3);
   box-shadow: var(--card-shadow);
 }
 
@@ -329,7 +327,6 @@
   background: var(--card);
   border-color: var(--card-edge);
   box-shadow: var(--card-shadow);
-  backdrop-filter: blur(24px) saturate(1.3);
 }
 
 :root[data-look='daylight'] .pool-item:hover {
@@ -366,7 +363,6 @@
 
 :root[data-look='daylight'] .pool-item {
   background: var(--glass);
-  backdrop-filter: blur(14px);
 }
 
 /* ───────── brief ───────── */
@@ -428,7 +424,6 @@
   border-color: var(--card-edge);
   border-radius: 26px;
   padding: 22px 22px 12px;
-  backdrop-filter: blur(28px) saturate(1.5);
   box-shadow: var(--card-shadow), inset 0 1px 0 rgb(255 255 255 / 0.5);
 }
 
@@ -498,15 +493,18 @@
   outline-color: currentColor;
 }
 
-:root[data-look='daylight'] .focus-finish {
-  background: rgb(var(--ink));
-  color: rgb(var(--paper));
+:root[data-look='daylight'] .focus-card {
+  padding: 12px 22px;
+}
+
+:root[data-look='daylight'] .focus-list .check-title {
+  font-size: 19px;
 }
 
 :root[data-look='daylight'] .focus-project {
   font-family: var(--serif);
   font-style: italic;
-  font-size: 13.5px;
+  font-size: 15.5px;
 }
 
 /* ───────── review ───────── */
@@ -589,10 +587,6 @@
 }
 
 /* ───────── harness pill stays readable on a bright sky ───────── */
-
-:root[data-look='daylight'] .dl-grain {
-  mix-blend-mode: overlay;
-}
 
 :root[data-look='daylight'] .bar-fill {
   background: linear-gradient(90deg, rgb(var(--ink) / 0.55), rgb(var(--ink))) !important;

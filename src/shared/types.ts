@@ -126,8 +126,6 @@ export interface Bridge {
   keyStatus(): Promise<KeyStatus>
   setKey(key: string | null): Promise<KeyStatus>
   score(req: ScoreRequest): Promise<Score>
-  /** Shrink the window into an always-on-top widget of this content height; null restores it. */
-  float(height: number | null): Promise<void>
 }
 
 export const DEFAULT_MODEL = 'claude-opus-5-5'

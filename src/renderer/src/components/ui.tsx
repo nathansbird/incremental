@@ -6,6 +6,9 @@ import { wordCount } from '../lib/text'
 
 export const ease = [0.22, 1, 0.36, 1] as const
 
+/** Animate into focus, then drop the filter: a leftover blur(0px) keeps the element on its own surface. */
+export const sharp = { filter: 'blur(0px)', transitionEnd: { filter: 'none' } }
+
 /** ⌘↵ (or Ctrl↵) anywhere triggers `fn` when enabled. */
 export function useSubmitKey(fn: () => void, enabled: boolean) {
   const ref = useRef(fn)
@@ -341,7 +344,7 @@ export function Rise({ children, i = 0, className = '' }: { children: ReactNode;
     <motion.div
       className={className}
       initial={{ opacity: 0, y: 14, filter: 'blur(6px)' }}
-      animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+      animate={{ opacity: 1, y: 0, ...sharp }}
       transition={{ duration: 0.9, delay: 0.08 * i, ease }}
     >
       {children}
@@ -355,7 +358,7 @@ export function Screen({ children, className = '', onClick }: { children: ReactN
       className={`screen ${className}`}
       onClick={onClick}
       initial={{ opacity: 0, filter: 'blur(10px)' }}
-      animate={{ opacity: 1, filter: 'blur(0px)' }}
+      animate={{ opacity: 1, ...sharp }}
       exit={{ opacity: 0, filter: 'blur(10px)' }}
       transition={{ duration: 0.7, ease }}
     >

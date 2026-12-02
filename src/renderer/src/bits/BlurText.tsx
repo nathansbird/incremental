@@ -83,6 +83,7 @@ const SR_ONLY: CSSProperties = {
 };
 
 const PIECE_STYLE: CSSProperties = { display: 'inline-block', willChange: 'transform, filter, opacity' };
+const REST_STYLE: CSSProperties = { display: 'inline-block' };
 const WORD_STYLE: CSSProperties = { display: 'inline-flex' };
 
 const blurTo = (px: number) => `blur(${Math.max(0, px)}px)`;
@@ -257,6 +258,7 @@ const BlurText = ({
   const firstPhase = useRef(phase).current;
   const [focusWord, setFocusWord] = useState(-1);
   const settledRef = useRef(phase === 'rest');
+  const [resting, setResting] = useState(false);
   const completeRef = useRef(onAnimationComplete);
   completeRef.current = onAnimationComplete;
 
@@ -352,6 +354,19 @@ const BlurText = ({
     return () => window.clearTimeout(timer);
   }, [phase, loop, loopDelay, inTotal, outTotal]);
 
+  // once the letters have landed, release their layers and filters; springs get a moment to finish
+  useEffect(() => {
+    setResting(false);
+    if (phase !== 'in' || loop) return undefined;
+    const timer = window.setTimeout(() => setResting(true), inTotal + 500);
+    return () => window.clearTimeout(timer);
+  }, [phase, loop, inTotal]);
+
+  const restTarget = useMemo(
+    () => ('filter' in restSnapshot ? { ...restSnapshot, filter: 'none' } : restSnapshot),
+    [restSnapshot]
+  );
+
   const replay = () => {
     if (phase === 'out' || phase === 'from') return;
     setPhase('out');
@@ -377,7 +392,8 @@ const BlurText = ({
     phase === 'in' ? animateKeyframes : phase === 'out' ? exitSnapshot : phase === 'rest' ? restSnapshot : fromSnapshot;
   const tinted = Boolean(fromColor) && (phase === 'from' || phase === 'out');
   const dim = Math.min(6, Math.max(2, blur * 0.3));
-  const pieceStyle: MotionStyle = fx.origin && !custom ? { ...PIECE_STYLE, ...fx.origin } : PIECE_STYLE;
+  const baseStyle = resting ? REST_STYLE : PIECE_STYLE;
+  const pieceStyle: MotionStyle = fx.origin && !custom ? { ...baseStyle, ...fx.origin } : baseStyle;
 
   const renderPiece = (index: number): ReactNode => {
     const piece = pieces[index];
@@ -407,8 +423,8 @@ const BlurText = ({
         key={piece.key}
         style={style}
         initial={firstPhase === 'rest' ? false : fromSnapshot}
-        animate={target}
-        transition={transition}
+        animate={resting ? restTarget : target}
+        transition={resting ? INSTANT : transition}
       >
         {piece.content}
       </motion.span>

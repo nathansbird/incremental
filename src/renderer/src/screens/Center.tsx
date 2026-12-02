@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
 import { DIFFICULTY_STEPS, WORDS } from '../../../shared/types'
 import { useEnergy } from '../lib/scene'
-import { Button, SUBMIT_KEYS, Display, Journal, Label, Rise, Scale, Screen, Steps, ease, useSubmitKey } from '../components/ui'
+import { Button, SUBMIT_KEYS, Display, Journal, Label, Rise, Scale, Screen, Steps, ease, sharp, useSubmitKey } from '../components/ui'
 import { relativeLabel } from '../lib/date'
 import { previousEntry, projectById, useStore } from '../lib/store'
 import { wordCount } from '../lib/text'
@@ -59,7 +59,7 @@ export function Center({ date }: { date: string }) {
           key={id}
           className="col"
           initial={{ opacity: 0, y: 30, filter: 'blur(12px)' }}
-          animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+          animate={{ opacity: 1, y: 0, ...sharp }}
           exit={{ opacity: 0, y: -30, filter: 'blur(12px)' }}
           transition={{ duration: 0.8, ease }}
         >

@@ -2,11 +2,9 @@ import '@fontsource/instrument-serif/400.css'
 import '@fontsource/instrument-serif/400-italic.css'
 import './look.css'
 import { useEffect, useRef } from 'react'
-import { createPortal } from 'react-dom'
 import Aurora from '../bits/Aurora'
 import BlurText from '../bits/BlurText'
-import Noise from '../bits/Noise'
-import { onAmbient, wake } from '../lib/ambient'
+import { isFocused, onAmbient, wake } from '../lib/ambient'
 import { getScene, useScene, type Scene } from '../lib/scene'
 
 /**
@@ -106,6 +104,9 @@ function target(s: Scene): Sky {
   }
 }
 
+const GRAIN = 0.04
+const PARALLAX_FPS = 60
+
 const VERT = `attribute vec2 p; void main(){ gl_Position = vec4(p,0.,1.); }`
 
 const FRAG = `
@@ -114,7 +115,7 @@ uniform vec2 uRes;
 uniform float uTime;
 uniform vec3 uZen, uMid, uHor, uSunCol, uHazeCol;
 uniform vec2 uSun;
-uniform float uSunAmt, uStars, uHaze;
+uniform float uSunAmt, uStars, uHaze, uCell;
 
 float hash(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float noise(vec2 p){
@@ -171,7 +172,14 @@ void main(){
   // soft vignette, then dither so the gradient never bands
   col *= 1. - 0.16 * pow(length((uv - 0.5) * vec2(1.1, 1.)), 2.2);
   col += (fract(sin(dot(gl_FragCoord.xy + fract(t) * 37., vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.012;
-  gl_FragColor = vec4(max(col, 0.), 1.);
+
+  // film grain: one value per cell, reshuffled ten times a second, overlaid like a print
+  float gt = mod(floor(t * 10.), 4096.);
+  vec2 gc = floor(gl_FragCoord.xy / uCell) + floor(vec2(hash(vec2(gt, 1.)), hash(vec2(gt, 2.))) * 256.);
+  float gs = clamp(0.5 + (hash(gc) + hash(gc + 191.7) - 1.) * 1.27, 0., 1.);
+  col = clamp(col, 0., 1.);
+  col = mix(col, mix(2. * col * gs, 1. - 2. * (1. - col) * (1. - gs), step(0.5, col)), ${GRAIN.toFixed(3)});
+  gl_FragColor = vec4(col, 1.);
 }
 `
 
@@ -202,7 +210,7 @@ function SkyCanvas() {
     const U = (n: string) => gl.getUniformLocation(prog, n)
     const u = {
       res: U('uRes'), time: U('uTime'), zen: U('uZen'), mid: U('uMid'), hor: U('uHor'), sunCol: U('uSunCol'),
-      hazeCol: U('uHazeCol'), sun: U('uSun'), sunAmt: U('uSunAmt'), stars: U('uStars'), haze: U('uHaze')
+      hazeCol: U('uHazeCol'), sun: U('uSun'), sunAmt: U('uSunAmt'), stars: U('uStars'), haze: U('uHaze'), cell: U('uCell')
     }
 
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -210,13 +218,16 @@ function SkyCanvas() {
     const cur: Sky = { ...first, zen: [...first.zen], mid: [...first.mid], hor: [...first.hor], sun: [...first.sun], sunCol: [...first.sunCol], hazeCol: [...first.hazeCol] }
     const ptr = { x: 0, y: 0, cx: 0, cy: 0 }
     const onMove = (e: PointerEvent) => {
+      if (!isFocused()) return
       ptr.x = e.clientX / window.innerWidth - 0.5
       ptr.y = e.clientY / window.innerHeight - 0.5
       wake()
     }
     let time = reduce ? 20 : 0
+    let cell = 1
     const paint = () => {
       gl.uniform2f(u.res, el.width, el.height)
+      gl.uniform1f(u.cell, cell)
       gl.uniform1f(u.time, time)
       gl.uniform3fv(u.zen, cur.zen)
       gl.uniform3fv(u.mid, cur.mid)
@@ -232,6 +243,7 @@ function SkyCanvas() {
     // sizing a canvas clears it, so it is repainted at once rather than on the next tick
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
+      cell = Math.max(1, Math.round(dpr))
       el.width = Math.floor(window.innerWidth * dpr)
       el.height = Math.floor(window.innerHeight * dpr)
       gl.viewport(0, 0, el.width, el.height)
@@ -253,8 +265,8 @@ function SkyCanvas() {
       const k = reduce ? 1 : 1 - Math.exp(-dt * 3.4)
       const kp = 1 - Math.exp(-dt * 4.9)
       let gap = 0
-      const ease = (from: number, to: number, rate: number, weight = 1) => {
-        gap = Math.max(gap, Math.abs(to - from) * weight)
+      const ease = (from: number, to: number, rate: number) => {
+        gap = Math.max(gap, Math.abs(to - from))
         return from + (to - from) * rate
       }
       for (const key of ['zen', 'mid', 'hor', 'sunCol', 'hazeCol'] as const) for (let i = 0; i < 3; i++) cur[key][i] = ease(cur[key][i], tg[key][i], k)
@@ -263,15 +275,18 @@ function SkyCanvas() {
       cur.sunAmt = ease(cur.sunAmt, tg.sunAmt, k)
       cur.stars = ease(cur.stars, tg.stars, k)
       cur.haze = ease(cur.haze, tg.haze, k)
-      ptr.cx = ease(ptr.cx, ptr.x, kp, 0.2)
-      ptr.cy = ease(ptr.cy, ptr.y, kp, 0.2)
-      const still = gap < 0.002
+      const shifting = gap >= 0.002
+      gap = 0
+      ptr.cx = ease(ptr.cx, ptr.x, kp)
+      ptr.cy = ease(ptr.cy, ptr.y, kp)
+      const drifting = gap >= 0.01
+      const still = !shifting && !drifting
       const frozen = reduce && still && settled
       settled = still
       if (frozen) return false
       if (!reduce) time = (now - start) / 1000
       paint()
-      return !still
+      return shifting ? true : drifting ? PARALLAX_FPS : false
     }
     const stop = onAmbient(frame)
     return () => {
@@ -320,7 +335,6 @@ export default function Backdrop() {
     <>
       <SkyCanvas />
       <NightLights scene={scene} />
-      {createPortal(<Noise opacity={0.04} fps={10} blendMode="overlay" contrast={0.7} fixed zIndex={30} className="dl-grain" />, document.body)}
     </>
   )
 }
