@@ -1,22 +1,39 @@
-import { useEffect } from 'react'
+import { useCallback, useEffect } from 'react'
+import type { FocusItem } from '../../../shared/types'
 import { Button, Check, Label, Pips, Rise, Screen } from '../components/ui'
+import { bridge } from '../lib/bridge'
 import { useEnergy } from '../lib/scene'
 import { byDifficulty, load, planned, projectById, useStore } from '../lib/store'
 
-/** Focus mode: the window shows only the chosen tasks. Here a click does tick. */
-export function Focus({ date, ids, onExit }: { date: string; ids: string[]; onExit: () => void }) {
+/** The chosen tasks and how to tick one. Leaves focus mode once none of them are left in the plan. */
+function useFocus(date: string, ids: string[], onExit: () => void) {
   const { data, update } = useStore()
-  const day = data.days[date]
-  const tasks = byDifficulty(planned(day.tasks).filter((t) => ids.includes(t.id)))
-  const left = tasks.filter((t) => !t.done).length
-  const plan = planned(day.tasks)
-  const total = load(plan)
-
-  useEnergy(0.2 + (total ? load(plan.filter((t) => t.done)) / total : 0) * 0.35)
+  const plan = planned(data.days[date].tasks)
+  const tasks = byDifficulty(plan.filter((t) => ids.includes(t.id)))
 
   useEffect(() => {
     if (tasks.length === 0) onExit()
   }, [tasks.length, onExit])
+
+  const toggle = useCallback(
+    (tid: string) =>
+      update((d) => {
+        const t = d.days[date].tasks.find((x) => x.id === tid)
+        if (t) t.done = !t.done
+      }),
+    [update, date]
+  )
+
+  return { data, plan, tasks, toggle }
+}
+
+/** Focus mode: the window shows only the chosen tasks. Here a click does tick. */
+export function Focus({ date, ids, onExit }: { date: string; ids: string[]; onExit: () => void }) {
+  const { data, plan, tasks, toggle } = useFocus(date, ids, onExit)
+  const left = tasks.filter((t) => !t.done).length
+  const total = load(plan)
+
+  useEnergy(0.2 + (total ? load(plan.filter((t) => t.done)) / total : 0) * 0.35)
 
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
@@ -25,12 +42,6 @@ export function Focus({ date, ids, onExit }: { date: string; ids: string[]; onEx
     window.addEventListener('keydown', on)
     return () => window.removeEventListener('keydown', on)
   }, [onExit])
-
-  const toggle = (tid: string) =>
-    update((d) => {
-      const t = d.days[date].tasks.find((x) => x.id === tid)
-      if (t) t.done = !t.done
-    })
 
   return (
     <Screen className="focus">
@@ -64,4 +75,25 @@ export function Focus({ date, ids, onExit }: { date: string; ids: string[]; onEx
       </div>
     </Screen>
   )
+}
+
+/** Focus mode in the menubar: the window is hidden and main mirrors the chosen tasks under a menubar item. Renders nothing. */
+export function MenubarFocus({ date, ids, onExit }: { date: string; ids: string[]; onExit: () => void }) {
+  const { data, tasks, toggle } = useFocus(date, ids, onExit)
+  const items = JSON.stringify(
+    tasks.map(
+      (t): FocusItem => ({ id: t.id, title: t.title, project: projectById(data, t.projectId)?.name ?? '', difficulty: t.difficulty, done: t.done })
+    )
+  )
+
+  useEffect(() => {
+    const list: FocusItem[] = JSON.parse(items)
+    if (list.length) void bridge.menubar(list)
+  }, [items])
+
+  useEffect(() => () => void bridge.menubar(null), [])
+
+  useEffect(() => bridge.onMenubar((e) => (e.type === 'exit' ? onExit() : toggle(e.id))), [onExit, toggle])
+
+  return null
 }

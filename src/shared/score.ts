@@ -1,7 +1,7 @@
 import type { Day, Score, ScoreRequest } from './types'
 
 export const MAX_DELTA = 1
-export const MIN_DELTA = -0.5
+export const MIN_DELTA = -0.2
 
 export const clampDelta = (d: number): number =>
   Math.round(Math.min(MAX_DELTA, Math.max(MIN_DELTA, d)) * 100) / 100
@@ -9,7 +9,7 @@ export const clampDelta = (d: number): number =>
 /**
  * Deterministic fallback when Claude isn't available.
  * q ∈ [0,1] blends weighted completion with the three reflection ratings,
- * then maps piecewise: 0 → -0.5%, 0.5 → 0%, 1 → +1%.
+ * then maps piecewise: 0 → -0.2%, 0.5 → 0%, 1 → +1%.
  */
 export function localScore(req: ScoreRequest): Score {
   const working = req.projects.filter((p) => p.working)

@@ -6,6 +6,7 @@ import Aurora from '../bits/Aurora'
 import BlurText from '../bits/BlurText'
 import { isFocused, onAmbient, wake } from '../lib/ambient'
 import { getScene, useScene, type Scene } from '../lib/scene'
+import { MAX_DELTA, MIN_DELTA } from '../../../shared/score'
 
 /**
  * Daylight: the backdrop is a sky, and the sky is the clock. Centering happens
@@ -305,7 +306,7 @@ function NightLights({ scene }: { scene: Scene }) {
   const d = scene.delta
   if (!night) return null
   const up = (d ?? 0) >= 0
-  const size = d === null ? 0 : Math.min(1, Math.abs(d) / (up ? 1 : 0.5))
+  const size = d === null ? 0 : Math.min(1, Math.abs(d) / (up ? MAX_DELTA : -MIN_DELTA))
   const burst = scene.phase === 'reveal' && scene.energy > 1.2
   const settle = scene.phase === 'closed' ? 0.55 : 1
   return (

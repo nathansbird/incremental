@@ -7,9 +7,9 @@ A daily operating system for working across several projects. Desktop app for ma
 1. **Center.** One project at a time: name, description, thesis. Read what you wrote last time (you can't skip it). Decide whether you're working on it today. If you are, rate urgency and difficulty (1, 2, 5 or 10). Write at least 30 words; 50 is the aim, 100 gets a celebration.
 2. **Plan.** For each project you're working on, hardest first, write today's action items and give each one a difficulty (1, 2, 5 or 10). Carried-over items sit in a pool you can pull from. Nothing gets added automatically.
 3. **Brief.** Where your effort is going (by difficulty points), and how heavy today is compared with your recent average.
-4. **Today.** An overview of the plan. Clicking a task selects it; the action bar then marks the selection complete, edits a single task, deletes, or enters focus mode. Focus mode switches the window to a view of only the selected tasks, and there a click ticks one off. Deleted tasks move to Skipped: they leave the day's totals, never carry over, and the scorer doesn't count them as misses by default.
+4. **Today.** An overview of the plan. Clicking a task selects it; the action bar then marks the selection complete, edits a single task, deletes, or enters focus mode. Focus mode switches the window to a view of only the selected tasks, and there a click ticks one off. With Settings > Focus mode set to Menubar, it closes the window instead and puts those tasks under a menubar item, which is easier on a single screen; the Dock icon or Back to overview brings the window back. Deleted tasks move to Skipped: they leave the day's totals, never carry over, and the scorer doesn't count them as misses by default.
 5. **Review.** Reread the morning, write the night entry, decide what carries over and what gets dropped, and rate each project on Planning, Alignment and Satisfaction.
-6. **Reveal.** Claude scores the day from −0.5% (failure) to +1% (perfect). Your index starts at 1.0000 and compounds.
+6. **Reveal.** Claude scores the day from −0.2% (failure) to +1% (perfect). Your index starts at 1.0000 and compounds.
 
 If you open the app after leaving a day unreviewed, it asks whether to review it or let it go.
 
@@ -59,8 +59,8 @@ Everything lives in Postgres (schema in `db/migrations/`). The connection string
 ## Layout
 
 ```
-src/main       Electron main: window, Postgres persistence (db.ts), secret storage, Claude scorer
-src/preload    contextBridge, exposes window.incremental
+src/main       Electron main: window, menubar focus mode (menubar.ts), Postgres persistence (db.ts), secret storage, Claude scorer
+src/preload    contextBridge, exposes window.incremental (and window.incrementalPanel to the menubar panel)
 src/shared     data model, local scorer, index math
 src/renderer   React UI; daylight/ is the sky (WebGL backdrop + theme), bits/ holds vendored React Bits components
 ```

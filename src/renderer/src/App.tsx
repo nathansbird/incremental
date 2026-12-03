@@ -2,12 +2,13 @@ import { AnimatePresence } from 'framer-motion'
 import { useCallback, useEffect, useState, type ReactElement } from 'react'
 import { indexSeries } from '../../shared/score'
 import { dateKey } from './lib/date'
+import { usePrefs } from './lib/prefs'
 import { setScene, type Scene } from './lib/scene'
 import { DataProvider, activeProjects, load, newDay, pendingDay, planned, sweepAbandoned, useStore } from './lib/store'
 import Backdrop from './daylight/Backdrop'
 import { Brief } from './screens/Brief'
 import { Center } from './screens/Center'
-import { Focus } from './screens/Focus'
+import { Focus, MenubarFocus } from './screens/Focus'
 import { Closed, Gate, History, Settings } from './screens/Misc'
 import { Plan } from './screens/Plan'
 import { Projects } from './screens/Projects'
@@ -43,6 +44,8 @@ function Router() {
   const [focus, setFocus] = useState<string[] | null>(null)
   const canFocus = !setup && !pending && day?.phase === 'today'
   const focusing = !!focus && canFocus && !overlay
+  // In the menubar, the hidden window stays on the overview so that's what comes back.
+  const inMenubar = usePrefs().menubarFocus && focusing
   const exitFocus = useCallback(() => setFocus(null), [])
 
   useEffect(() => {
@@ -81,7 +84,7 @@ function Router() {
     if (pending.phase === 'today') screen = <Gate date={pending.date} today={today} />
     else if (pending.phase === 'review') screen = <Review date={pending.date} />
     else screen = <Reveal date={pending.date} />
-  } else if (focusing) {
+  } else if (focusing && !inMenubar) {
     key = `${today}:focus`
     screen = <Focus date={today} ids={focus} onExit={exitFocus} />
   } else if (day?.phase === 'today') {
@@ -111,7 +114,7 @@ function Router() {
 
   return (
     <>
-      <nav className={`chrome ${flowing || focusing ? 'hushed' : ''}`}>
+      <nav className={`chrome ${flowing || (focusing && !inMenubar) ? 'hushed' : ''}`}>
         <div className="wordmark mono">incremental</div>
         {!setup && (
           <div className="chrome-links mono">
@@ -128,6 +131,7 @@ function Router() {
         )}
       </nav>
       <AnimatePresence mode="wait">{screen && <Keyed key={key}>{screen}</Keyed>}</AnimatePresence>
+      {inMenubar && <MenubarFocus date={today} ids={focus} onExit={exitFocus} />}
     </>
   )
 }

@@ -7,6 +7,7 @@ import { useEnergy } from '../lib/scene'
 import { Button, Display, Label, Rise, Screen } from '../components/ui'
 import { bridge, errorText } from '../lib/bridge'
 import { longDate, relativeLabel, shortDate, weekday } from '../lib/date'
+import { setPrefs, usePrefs } from '../lib/prefs'
 import { moveToBacklog, useStore } from '../lib/store'
 import { pct } from '../lib/text'
 import { projection } from './Reveal'
@@ -136,6 +137,7 @@ export function Settings({ onDone }: { onDone: () => void }) {
   const [key, setKey] = useState('')
   const [db, setDb] = useState<DbStatus | null>(null)
   const [dropError, setDropError] = useState<string | null>(null)
+  const { menubarFocus } = usePrefs()
   useEnergy(0.3)
 
   useEffect(() => {
@@ -210,7 +212,27 @@ export function Settings({ onDone }: { onDone: () => void }) {
           </div>
         </Rise>
 
-        <Rise i={2} className="setting">
+        {bridge.kind === 'electron' && (
+          <Rise i={2} className="setting">
+            <Label>Focus mode</Label>
+            <p className="muted small">
+              {menubarFocus
+                ? 'Focus mode closes this window and puts the chosen tasks in the menubar. Suited to a single screen.'
+                : 'Focus mode shows the chosen tasks in this window.'}{' '}
+              Saved on this Mac only.
+            </p>
+            <div className="view-toggle mono">
+              <button className={menubarFocus ? '' : 'on'} onClick={() => void setPrefs({ menubarFocus: false })}>
+                Window
+              </button>
+              <button className={menubarFocus ? 'on' : ''} onClick={() => void setPrefs({ menubarFocus: true })}>
+                Menubar
+              </button>
+            </div>
+          </Rise>
+        )}
+
+        <Rise i={3} className="setting">
           <Label>Database</Label>
           <p className="muted small mono">
             {db?.host}

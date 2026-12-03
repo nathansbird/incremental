@@ -1,10 +1,11 @@
 // Builds, signs and notarizes both macOS DMGs, tags the version in package.json, and uploads them to a draft GitHub release.
 //   npm run release              do it
 //   npm run release -- --check   run the preflight checks only
+//   npm run release -- --rebuild force a fresh build even when release/ already holds DMGs for this version
 // Notarization uses a notarytool keychain profile, named by APPLE_KEYCHAIN_PROFILE (default "incremental").
 // Create it once with: xcrun notarytool store-credentials incremental
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -13,9 +14,11 @@ const { version, productName } = JSON.parse(readFileSync(join(root, 'package.jso
 const tag = version
 const profile = process.env.APPLE_KEYCHAIN_PROFILE || 'incremental'
 const checkOnly = process.argv.includes('--check')
+const rebuild = process.argv.includes('--rebuild')
 
 const dmgs = [`${productName}-${version}-arm64.dmg`, `${productName}-${version}.dmg`].map((f) => join(root, 'release', f))
 const apps = ['mac-arm64', 'mac'].map((d) => join(root, 'release', d, `${productName}.app`))
+const stamp = join(root, 'release', 'build.json')
 
 const run = (cmd, args, opts = {}) => execFileSync(cmd, args, { cwd: root, stdio: 'inherit', ...opts })
 const read = (cmd, args) => execFileSync(cmd, args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
@@ -52,16 +55,31 @@ if (!ok('xcrun', ['notarytool', 'history', '--keychain-profile', profile]))
 console.log(`ok: ${head.slice(0, 7)} on main, signing identity found, notary profile "${profile}" works`)
 if (checkOnly) process.exit(0)
 
-step('Typecheck and build')
-run('npm', ['run', 'typecheck'])
-run('npx', ['electron-vite', 'build'])
+const reuse = !rebuild && [...apps, ...dmgs].every(existsSync)
+if (reuse) {
+  step(`Reuse the existing ${version} build`)
+  const built = existsSync(stamp) ? JSON.parse(readFileSync(stamp, 'utf8')) : null
+  if (!built) console.log('warning: no build stamp, so the commit these DMGs came from is unknown.')
+  else if (built.version !== version || built.commit !== head)
+    console.log(`warning: these DMGs were built from ${built.commit.slice(0, 7)} (v${built.version}), not HEAD ${head.slice(0, 7)}.`)
+  console.log('Pass --rebuild to build from scratch.')
+} else {
+  step('Typecheck and build')
+  run('npm', ['run', 'typecheck'])
+  run('npx', ['electron-vite', 'build'])
 
-step('Package, sign and notarize the apps')
-run('npx', ['electron-builder', '--mac', '--publish', 'never'], { env: { ...process.env, APPLE_KEYCHAIN_PROFILE: profile } })
-for (const f of [...apps, ...dmgs]) if (!existsSync(f)) fail(`Expected ${f} after packaging.`)
+  step('Package, sign and notarize the apps')
+  run('npx', ['electron-builder', '--mac', '--publish', 'never'], { env: { ...process.env, APPLE_KEYCHAIN_PROFILE: profile } })
+  for (const f of [...apps, ...dmgs]) if (!existsSync(f)) fail(`Expected ${f} after packaging.`)
+  writeFileSync(stamp, JSON.stringify({ version, commit: head }, null, 2) + '\n')
+}
 
 step('Notarize and staple the DMGs')
 for (const dmg of dmgs) {
+  if (ok('xcrun', ['stapler', 'validate', dmg])) {
+    console.log(`already stapled: ${dmg}`)
+    continue
+  }
   console.log(`submitting ${dmg}`)
   let raw
   try {

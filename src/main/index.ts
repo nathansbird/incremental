@@ -1,14 +1,16 @@
 import { app, BrowserWindow, ipcMain, safeStorage, shell, nativeTheme } from 'electron'
 import { join } from 'node:path'
 import { promises as fs, existsSync } from 'node:fs'
-import type { Data, DbStatus, KeyStatus, Score, ScoreRequest } from '../shared/types'
+import { DEFAULT_PREFS, type Data, type DbStatus, type KeyStatus, type Prefs, type Score, type ScoreRequest } from '../shared/types'
 import { localScore } from '../shared/score'
 import { scoreWithClaude } from './scorer'
 import * as db from './db'
+import * as menubar from './menubar'
 
 const dir = () => app.getPath('userData')
 const keyFile = () => join(dir(), 'anthropic.key')
 const dbFile = () => join(dir(), 'database.key')
+const prefsFile = () => join(dir(), 'prefs.json')
 
 async function atomicWrite(path: string, contents: string | Buffer) {
   const tmp = `${path}.tmp`
@@ -67,6 +69,21 @@ async function setDb(url: string | null): Promise<DbStatus> {
   return dbStatus()
 }
 
+async function readPrefs(): Promise<Prefs> {
+  try {
+    return { ...DEFAULT_PREFS, ...JSON.parse(await fs.readFile(prefsFile(), 'utf8')) }
+  } catch {
+    return DEFAULT_PREFS
+  }
+}
+
+async function setPrefs(patch: Partial<Prefs>): Promise<Prefs> {
+  const next = { ...(await readPrefs()), ...patch }
+  await fs.mkdir(dir(), { recursive: true })
+  await atomicWrite(prefsFile(), JSON.stringify(next))
+  return next
+}
+
 async function score(req: ScoreRequest): Promise<Score> {
   const { key } = await readKey()
   if (!key) return localScore(req)
@@ -79,7 +96,7 @@ async function score(req: ScoreRequest): Promise<Score> {
   }
 }
 
-const MIN_SIZE = { width: 980, height: 680 }
+const MIN_SIZE = { width: 800, height: 680 }
 
 function createWindow() {
   nativeTheme.themeSource = 'dark'
@@ -99,6 +116,9 @@ function createWindow() {
     }
   })
   win.once('ready-to-show', () => win.show())
+  // A reloaded renderer has forgotten its focus tasks, so it must not stay hidden behind the menubar.
+  win.webContents.on('did-finish-load', menubar.leave)
+  win.on('closed', menubar.leave)
   win.webContents.setWindowOpenHandler(({ url }) => {
     shell.openExternal(url)
     return { action: 'deny' }
@@ -117,10 +137,14 @@ app.whenReady().then(async () => {
   ipcMain.handle('key:status', () => keyStatus())
   ipcMain.handle('key:set', (_e, key: string | null) => setKey(key))
   ipcMain.handle('score:day', (_e, req: ScoreRequest) => score(req))
+  ipcMain.handle('prefs:get', () => readPrefs())
+  ipcMain.handle('prefs:set', (_e, patch: Partial<Prefs>) => setPrefs(patch))
+  menubar.register()
 
   createWindow()
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow()
+    if (menubar.active()) menubar.leave()
+    else if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })
 })
 
@@ -129,9 +153,9 @@ app.on('will-quit', (e) => {
   if (quitting) return
   quitting = true
   e.preventDefault()
-  db.settle()
-    .then(() => db.connect(null))
-    .finally(() => app.quit())
+  const cleanup = db.settle().then(() => db.connect(null))
+  const deadline = new Promise((r) => setTimeout(r, 5000))
+  Promise.race([cleanup, deadline]).finally(() => app.exit(0))
 })
 
 app.on('window-all-closed', () => {

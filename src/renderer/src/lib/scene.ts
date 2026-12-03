@@ -9,7 +9,7 @@ export interface Scene {
   phase: 'setup' | 'center' | 'plan' | 'brief' | 'today' | 'gate' | 'review' | 'reveal' | 'closed' | 'projects' | 'history' | 'settings' | 'blank'
   /** share of today's difficulty points done, 0–1 */
   progress: number
-  /** today's score once revealed, percent in [-0.5, 1] */
+  /** today's score once revealed, percent in [-0.2, 1] */
   delta: number | null
   /** 0–2 hint from the screen: ~0.3 while writing, ~0.6 idle, >1 for a burst */
   energy: number

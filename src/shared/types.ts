@@ -48,7 +48,7 @@ export interface ProjectDay {
 export type Phase = 'center' | 'plan' | 'brief' | 'today' | 'review' | 'reveal' | 'closed'
 
 export interface Score {
-  /** percent change applied to the index, clamped to [-0.5, 1] */
+  /** percent change applied to the index, clamped to [-0.2, 1] */
   delta: number
   headline: string
   rationale: string
@@ -76,6 +76,26 @@ export interface Day {
 export interface Settings {
   model: string
 }
+
+/** Preferences that belong to this Mac, kept in a local file instead of the shared database. */
+export interface Prefs {
+  /** focus mode hides the window and moves the chosen tasks to the menubar */
+  menubarFocus: boolean
+}
+
+export const DEFAULT_PREFS: Prefs = { menubarFocus: false }
+
+/** A focused task as the menubar panel shows it. */
+export interface FocusItem {
+  id: string
+  title: string
+  project: string
+  difficulty: number
+  done: boolean
+}
+
+/** What was clicked in the menubar: a task to tick or untick, or the way back to the window. */
+export type MenubarEvent = { type: 'toggle'; id: string } | { type: 'exit' }
 
 export interface Data {
   version: 1
@@ -126,6 +146,22 @@ export interface Bridge {
   keyStatus(): Promise<KeyStatus>
   setKey(key: string | null): Promise<KeyStatus>
   score(req: ScoreRequest): Promise<Score>
+  prefs(): Promise<Prefs>
+  setPrefs(patch: Partial<Prefs>): Promise<Prefs>
+  /** Hide the window and show these tasks under a menubar item; null brings the window back. */
+  menubar(items: FocusItem[] | null): Promise<void>
+  /** Listen for clicks in the menubar panel. Returns the unsubscribe. */
+  onMenubar(fn: (e: MenubarEvent) => void): () => void
+}
+
+/** The menubar panel's own, much smaller bridge. */
+export interface PanelBridge {
+  items(): Promise<FocusItem[]>
+  onItems(fn: (items: FocusItem[]) => void): () => void
+  toggle(id: string): void
+  exit(): void
+  resize(height: number): void
+  close(): void
 }
 
 export const DEFAULT_MODEL = 'claude-opus-5-5'

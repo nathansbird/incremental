@@ -5,6 +5,7 @@ directories:
   buildResources: build
 files:
   - out/**
+  - resources/**
   - package.json
 mac:
   category: public.app-category.productivity

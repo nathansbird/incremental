@@ -1,4 +1,5 @@
 import type { Bridge, Data, DbStatus, KeyStatus } from '../../../shared/types'
+import { DEFAULT_PREFS } from '../../../shared/types'
 import { localScore } from '../../../shared/score'
 
 declare global {
@@ -43,7 +44,15 @@ const web: Bridge = {
   async score(req) {
     await new Promise((r) => setTimeout(r, 1400))
     return localScore(req)
-  }
+  },
+  async prefs() {
+    return DEFAULT_PREFS
+  },
+  async setPrefs() {
+    return DEFAULT_PREFS
+  },
+  async menubar() {},
+  onMenubar: () => () => {}
 }
 
 export const bridge: Bridge = window.incremental ?? web
