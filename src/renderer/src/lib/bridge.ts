@@ -1,5 +1,5 @@
-import type { Bridge, Data, DbStatus, KeyStatus } from '../../../shared/types'
-import { DEFAULT_PREFS } from '../../../shared/types'
+import type { Bridge, Data, KeyStatus, SyncStatus } from '../../../shared/types'
+import { DEFAULT_MODEL, DEFAULT_PREFS } from '../../../shared/types'
 import { localScore } from '../../../shared/score'
 
 declare global {
@@ -9,7 +9,8 @@ declare global {
 }
 
 const KEY = 'incremental:data'
-const browserDb: DbStatus = { configured: true, source: 'browser', host: 'localStorage (browser preview)' }
+const browser: SyncStatus = { mode: 'offline', url: null, source: 'browser', state: 'idle', pending: 0, lastSyncedAt: null, error: null }
+const blank: Data = { version: 1, projects: [], days: {}, backlog: [], notes: [], settings: { model: DEFAULT_MODEL } }
 
 /** Browser fallback: localStorage + the local scorer. Used by `npm run web`. */
 const web: Bridge = {
@@ -17,9 +18,9 @@ const web: Bridge = {
   async load() {
     try {
       const raw = localStorage.getItem(KEY)
-      return raw ? (JSON.parse(raw) as Data) : null
+      return { data: raw ? { ...blank, ...(JSON.parse(raw) as Data) } : blank, rev: 0 }
     } catch {
-      return null
+      return { data: blank, rev: 0 }
     }
   },
   async save(data) {
@@ -29,12 +30,17 @@ const web: Bridge = {
       /* storage unavailable — keep running in memory */
     }
   },
-  async dbStatus() {
-    return browserDb
+  async syncStatus() {
+    return browser
   },
-  async setDb() {
-    return browserDb
+  async connect() {
+    return browser
   },
+  async syncNow() {
+    return browser
+  },
+  onSyncStatus: () => () => {},
+  onRemoteChange: () => () => {},
   async keyStatus(): Promise<KeyStatus> {
     return { hasKey: false, source: null }
   },
@@ -52,7 +58,10 @@ const web: Bridge = {
     return DEFAULT_PREFS
   },
   async menubar() {},
-  onMenubar: () => () => {}
+  onMenubar: () => () => {},
+  async dictate() {},
+  haptic() {},
+  onScrollTouch: () => () => {}
 }
 
 export const bridge: Bridge = window.incremental ?? web

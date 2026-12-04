@@ -1,6 +1,7 @@
 import { AnimatePresence } from 'framer-motion'
 import { useCallback, useEffect, useState, type ReactElement } from 'react'
 import { indexSeries } from '../../shared/score'
+import type { SyncStatus } from '../../shared/types'
 import { dateKey } from './lib/date'
 import { usePrefs } from './lib/prefs'
 import { setScene, type Scene } from './lib/scene'
@@ -10,13 +11,14 @@ import { Brief } from './screens/Brief'
 import { Center } from './screens/Center'
 import { Focus, MenubarFocus } from './screens/Focus'
 import { Closed, Gate, History, Settings } from './screens/Misc'
+import { Notes } from './screens/Notes'
 import { Plan } from './screens/Plan'
 import { Projects } from './screens/Projects'
 import { Reveal } from './screens/Reveal'
 import { Review } from './screens/Review'
 import { Today } from './screens/Today'
 
-type Overlay = null | 'projects' | 'history' | 'settings'
+type Overlay = null | 'projects' | 'notes' | 'history' | 'settings'
 
 /** The calendar day, re-checked on focus so an overnight window rolls over. */
 function useToday(): string {
@@ -34,7 +36,7 @@ function useToday(): string {
 }
 
 function Router() {
-  const { data, update } = useStore()
+  const { data, update, sync, saveError } = useStore()
   const today = useToday()
   const [overlay, setOverlay] = useState<Overlay>(null)
   const noProjects = activeProjects(data).length === 0
@@ -73,6 +75,9 @@ function Router() {
   } else if (overlay === 'projects') {
     key = 'projects'
     screen = <Projects onDone={() => setOverlay(null)} />
+  } else if (overlay === 'notes') {
+    key = 'notes'
+    screen = <Notes today={today} onDone={() => setOverlay(null)} />
   } else if (overlay === 'history') {
     key = 'history'
     screen = <History onDone={() => setOverlay(null)} />
@@ -121,9 +126,17 @@ function Router() {
             <button onClick={() => setOverlay(overlay === 'history' ? null : 'history')} className={overlay === 'history' ? 'on' : ''}>
               {index.toFixed(4)}
             </button>
+            <button onClick={() => setOverlay(overlay === 'notes' ? null : 'notes')} className={overlay === 'notes' ? 'on' : ''}>
+              notes
+            </button>
             <button onClick={() => setOverlay(overlay === 'projects' ? null : 'projects')} className={overlay === 'projects' ? 'on' : ''}>
               projects
             </button>
+            {trouble(sync, saveError) && (
+              <button onClick={() => setOverlay('settings')} className="trouble">
+                {trouble(sync, saveError)}
+              </button>
+            )}
             <button onClick={() => setOverlay(overlay === 'settings' ? null : 'settings')} className={overlay === 'settings' ? 'on' : ''}>
               settings
             </button>
@@ -134,6 +147,15 @@ function Router() {
       {inMenubar && <MenubarFocus date={today} ids={focus} onExit={exitFocus} />}
     </>
   )
+}
+
+/** Shown in the top bar only when something needs attention. */
+function trouble(sync: SyncStatus, saveError: string | null): string | null {
+  if (saveError) return 'unsaved'
+  if (sync.mode !== 'server') return null
+  if (sync.state === 'unreachable') return 'offline'
+  if (sync.state === 'rejected' || sync.state === 'error') return 'sync failed'
+  return null
 }
 
 const Keyed = ({ children }: { children: ReactElement }) => children

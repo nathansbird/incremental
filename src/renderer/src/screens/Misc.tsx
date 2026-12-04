@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { indexSeries } from '../../../shared/score'
-import type { DbStatus, KeyStatus } from '../../../shared/types'
+import type { KeyStatus, SyncStatus } from '../../../shared/types'
 import { DEFAULT_MODEL } from '../../../shared/types'
 import { IndexChart } from '../components/charts'
 import { useEnergy } from '../lib/scene'
@@ -132,17 +132,16 @@ export function History({ onDone }: { onDone: () => void }) {
 }
 
 export function Settings({ onDone }: { onDone: () => void }) {
-  const { data, update, disconnect } = useStore()
+  const { data, update, sync, reconnect } = useStore()
   const [status, setStatus] = useState<KeyStatus | null>(null)
   const [key, setKey] = useState('')
-  const [db, setDb] = useState<DbStatus | null>(null)
-  const [dropError, setDropError] = useState<string | null>(null)
+  const [syncing, setSyncing] = useState(false)
+  const [leaveError, setLeaveError] = useState<string | null>(null)
   const { menubarFocus } = usePrefs()
   useEnergy(0.3)
 
   useEffect(() => {
     bridge.keyStatus().then(setStatus)
-    bridge.dbStatus().then(setDb)
   }, [])
 
   const exportJson = () => {
@@ -233,22 +232,29 @@ export function Settings({ onDone }: { onDone: () => void }) {
         )}
 
         <Rise i={3} className="setting">
-          <Label>Database</Label>
-          <p className="muted small mono">
-            {db?.host}
-            {db?.source === 'env' && ' (INCREMENTAL_DATABASE_URL)'}
-          </p>
-          {dropError && <p className="small down">{dropError}</p>}
+          <Label>Sync</Label>
+          <p className="muted small">{syncLine(sync)}</p>
+          {sync.error && sync.state !== 'unreachable' && <p className="small down">{sync.error}</p>}
+          {leaveError && <p className="small down">{leaveError}</p>}
           <div className="row gap">
+            {sync.mode === 'server' && (
+              <Button
+                variant="ghost"
+                disabled={syncing}
+                onClick={async () => {
+                  setSyncing(true)
+                  await bridge.syncNow().finally(() => setSyncing(false))
+                }}
+              >
+                {syncing ? 'Syncing' : 'Sync now'}
+              </Button>
+            )}
             <Button variant="ghost" onClick={exportJson}>
               Export
             </Button>
-            {db?.source === 'stored' && (
-              <Button
-                variant="quiet"
-                onClick={() => disconnect().catch((err) => setDropError(`Couldn't save before disconnecting: ${errorText(err)}`))}
-              >
-                Disconnect
+            {bridge.kind === 'electron' && sync.source !== 'env' && (
+              <Button variant="quiet" onClick={() => reconnect().catch((err) => setLeaveError(`Couldn't save first: ${errorText(err)}`))}>
+                {sync.mode === 'server' ? 'Change' : 'Connect a server'}
               </Button>
             )}
           </div>
@@ -256,4 +262,25 @@ export function Settings({ onDone }: { onDone: () => void }) {
       </div>
     </Screen>
   )
+}
+
+const ago = (iso: string): string => {
+  const s = Math.round((Date.now() - Date.parse(iso)) / 1000)
+  if (s < 60) return 'just now'
+  if (s < 3600) return `${Math.round(s / 60)} min ago`
+  if (s < 86_400) return `${Math.round(s / 3600)} h ago`
+  return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+}
+
+function syncLine(s: SyncStatus): string {
+  if (s.source === 'browser') return 'Browser preview. Saved in this browser only.'
+  if (s.mode !== 'server') return 'Everything is on this Mac only. Connect your own server to sync between Macs and let other tools in.'
+  const host = s.url ? new URL(s.url).host : 'the server'
+  const waiting = s.pending ? ` ${s.pending} ${s.pending === 1 ? 'change' : 'changes'} waiting.` : ''
+  const env = s.source === 'env' ? ' (INCREMENTAL_SERVER_URL)' : ''
+  if (s.state === 'syncing') return `Syncing with ${host}${env}.`
+  if (s.state === 'unreachable') return `Can't reach ${host}${env}. Working offline.${waiting}`
+  if (s.state === 'rejected') return `${host}${env} rejected the API key.${waiting}`
+  if (s.state === 'error') return `Sync with ${host}${env} failed.${waiting}`
+  return `Synced with ${host}${env} ${s.lastSyncedAt ? ago(s.lastSyncedAt) : ''}.${waiting}`.replace(' .', '.')
 }

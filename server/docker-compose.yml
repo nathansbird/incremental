@@ -1,0 +1,16 @@
+services:
+  incremental:
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+    ports:
+      - "8787:8787"
+    volumes:
+      - incremental-data:/data
+    environment:
+      API_KEY: ${API_KEY:-}
+      TZ: ${TZ:-UTC}
+    restart: unless-stopped
+
+volumes:
+  incremental-data:

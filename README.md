@@ -13,6 +13,12 @@ A daily operating system for working across several projects. Desktop app for ma
 
 If you open the app after leaving a day unreviewed, it asks whether to review it or let it go.
 
+## Notes
+
+**Notes** in the top bar lists every note: general ones first, then one group per project. A note has a title and a body, and can be attached to a project and to a task; picking a task fills in its project. Text is saved a moment after you stop typing. The microphone button starts macOS dictation in the field you're in (turn Dictation on in System Settings > Keyboard), and the system dictation shortcut works too.
+
+In focus mode (window, not menubar), swipe up with two fingers: the tasks follow your fingers a little, then snap away with a haptic tap, and the notes take their place as a row of cards per project with the focused projects first. Swipe down from the top of the notes to snap back to the tasks. A note left open stays open, with its text and undo history, until you close it. `N` opens the notes, `⌘N` starts a new note, and Escape goes back to the tasks.
+
 ## Run
 
 ```bash
@@ -22,11 +28,11 @@ npm run dist       # build a .dmg into release/ (run on a Mac)
 npm run web        # renderer only, in a browser at :5199 (localStorage + local scoring)
 ```
 
-On first launch the app asks for a Postgres connection string. Migrate the database first.
+On first launch the app asks where your days should live: **This Mac** (offline, nothing else to set up) or **My server** (the address and an API key of your own Incremental server, see `server/README.md`). You can switch later in Settings.
 
 ## Release
 
-`npm run release` publishes the version in `package.json`. It checks that you're on a clean `main` that matches `origin/main` and that the tag doesn't exist yet. Then it builds both DMGs (Apple silicon and Intel), signs them with your Developer ID certificate, notarizes and staples the apps and DMGs, checks them with Gatekeeper, pushes the tag, and uploads both DMGs to a **draft** GitHub release with generated notes. You edit the notes and publish it on GitHub.
+`npm run release` publishes the version in `package.json`. It checks that you're on a clean `main` that matches `origin/main` and that the tag doesn't exist yet. Then it builds both DMGs (Apple silicon and Intel), signs them with your Developer ID certificate, notarizes and staples the apps and DMGs, checks them with Gatekeeper, pushes the tag, and uploads both DMGs to a **draft** GitHub release with generated notes. You edit the notes and publish it on GitHub. Pushing the tag also starts the **Server image** workflow, which publishes `ghcr.io/nathansbird/incremental-server` with tags for the version and `latest`. Every push to `main` that touches `server/` or `src/shared/` publishes the `edge` tag.
 
 Notarization uses a notarytool keychain profile. Create it once (it asks for an Apple ID, an app-specific password and the team ID, or an App Store Connect API key):
 
@@ -36,15 +42,9 @@ xcrun notarytool store-credentials incremental
 
 Set `APPLE_KEYCHAIN_PROFILE` to use a different profile name. `npm run release -- --check` runs only the preflight checks.
 
-## Migrations
+## Server
 
-SQL files in `db/migrations/`, applied in order. Each runs in its own transaction and is recorded in `schema_migrations` with a checksum, so editing an applied file is an error: add a new one instead. Put `INCREMENTAL_DATABASE_URL` in `.env` (gitignored) or the environment.
-
-```bash
-npm run migrate              # apply pending migrations
-npm run migrate status       # list applied and pending
-npm run migrate new add_tags # create db/migrations/000N_add_tags.sql
-```
+`server/` is the optional self-hosted backend: one Docker container with a SQLite file. It syncs your Macs, and gives other tools a REST API and an MCP endpoint. Setup, API keys, the endpoint list and importing from the old Postgres database are in `server/README.md`.
 
 ## Scoring
 
@@ -54,13 +54,18 @@ Without a key, or if the API call fails, the app scores the day locally from com
 
 ## Data
 
-Everything lives in Postgres (schema in `db/migrations/`). The connection string is pasted once on launch and stored encrypted with `safeStorage`, like the API key; `INCREMENTAL_DATABASE_URL` in the environment overrides it. The renderer keeps the whole document in memory, and the main process writes only the rows that changed, in one transaction. Failed saves show **unsaved** in the top bar and retry every few seconds. **Settings** has Export (JSON) and Disconnect.
+Every Mac keeps all of its data in a SQLite file in the app's data folder, so the app never waits on the network and works the same offline. The renderer holds the whole document in memory, and main writes only the fields that changed.
+
+With a server, main pushes local edits and pulls everyone else's every 30 seconds, shortly after you edit, and when the Mac wakes or the window is focused. Each field carries a hybrid logical clock, and when two Macs edit the same field, the later edit wins. Edits to different fields of the same task or journal entry both survive. A deletion wins over an edit made elsewhere at the same time, unless the row is added again. Changes from other Macs or from integrations appear without a reload.
+
+The API key is encrypted with `safeStorage`, like the Anthropic key. `INCREMENTAL_SERVER_URL` and `INCREMENTAL_API_KEY` in the environment override the stored choice. If the server can't be reached, the top bar says **offline** and edits wait until it's back. **Settings** shows the sync state and has Sync now, Export (JSON) and Change.
 
 ## Layout
 
 ```
-src/main       Electron main: window, menubar focus mode (menubar.ts), Postgres persistence (db.ts), secret storage, Claude scorer
+src/main       Electron main: window, menubar focus mode (menubar.ts), local store (db.ts), sync with the server (sync.ts), secret storage, Claude scorer
 src/preload    contextBridge, exposes window.incremental (and window.incrementalPanel to the menubar panel)
-src/shared     data model, local scorer, index math
+src/shared     data model, row codec and SQLite row store shared with the server, local scorer, index math
+server         self-hosted sync server, REST API and MCP endpoint
 src/renderer   React UI; daylight/ is the sky (WebGL backdrop + theme), bits/ holds vendored React Bits components
 ```

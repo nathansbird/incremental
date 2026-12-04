@@ -1,38 +1,16 @@
-import { app, BrowserWindow, ipcMain, safeStorage, shell, nativeTheme } from 'electron'
+import { app, BrowserWindow, ipcMain, Menu, powerMonitor, shell, nativeTheme, systemPreferences } from 'electron'
 import { join } from 'node:path'
-import { promises as fs, existsSync } from 'node:fs'
-import { DEFAULT_PREFS, type Data, type DbStatus, type KeyStatus, type Prefs, type Score, type ScoreRequest } from '../shared/types'
+import { DEFAULT_PREFS, type ConnectRequest, type Data, type KeyStatus, type Prefs, type Score, type ScoreRequest, type ScrollTouch } from '../shared/types'
 import { localScore } from '../shared/score'
 import { scoreWithClaude } from './scorer'
 import * as db from './db'
+import * as sync from './sync'
+import { atomicWrite, file, readJson, readSecret, writeSecret } from './files'
+import * as haptic from './haptic'
 import * as menubar from './menubar'
 
-const dir = () => app.getPath('userData')
-const keyFile = () => join(dir(), 'anthropic.key')
-const dbFile = () => join(dir(), 'database.key')
-const prefsFile = () => join(dir(), 'prefs.json')
-
-async function atomicWrite(path: string, contents: string | Buffer) {
-  const tmp = `${path}.tmp`
-  await fs.writeFile(tmp, contents)
-  await fs.rename(tmp, path)
-}
-
-async function readSecret(path: string): Promise<string | null> {
-  if (!existsSync(path)) return null
-  try {
-    const buf = await fs.readFile(path)
-    return safeStorage.isEncryptionAvailable() ? safeStorage.decryptString(buf) : buf.toString('utf8')
-  } catch {
-    return null
-  }
-}
-
-async function writeSecret(path: string, value: string | null) {
-  if (!value) return fs.rm(path, { force: true })
-  await fs.mkdir(dir(), { recursive: true })
-  await atomicWrite(path, safeStorage.isEncryptionAvailable() ? safeStorage.encryptString(value) : Buffer.from(value))
-}
+const keyFile = () => file('anthropic.key')
+const prefsFile = () => file('prefs.json')
 
 async function readKey(): Promise<{ key: string | null; source: KeyStatus['source'] }> {
   if (process.env.ANTHROPIC_API_KEY) return { key: process.env.ANTHROPIC_API_KEY, source: 'env' }
@@ -50,36 +28,12 @@ async function setKey(key: string | null): Promise<KeyStatus> {
   return keyStatus()
 }
 
-async function readDbUrl(): Promise<{ url: string | null; source: DbStatus['source'] }> {
-  if (process.env.INCREMENTAL_DATABASE_URL) return { url: process.env.INCREMENTAL_DATABASE_URL, source: 'env' }
-  const url = await readSecret(dbFile())
-  return { url, source: url ? 'stored' : null }
-}
-
-async function dbStatus(): Promise<DbStatus> {
-  const { url, source } = await readDbUrl()
-  return { configured: !!url, source, host: url ? db.describe(url) : null }
-}
-
-async function setDb(url: string | null): Promise<DbStatus> {
-  const next = url?.trim() || null
-  if (next) await db.verify(next)
-  await writeSecret(dbFile(), next)
-  await db.connect((await readDbUrl()).url)
-  return dbStatus()
-}
-
 async function readPrefs(): Promise<Prefs> {
-  try {
-    return { ...DEFAULT_PREFS, ...JSON.parse(await fs.readFile(prefsFile(), 'utf8')) }
-  } catch {
-    return DEFAULT_PREFS
-  }
+  return { ...DEFAULT_PREFS, ...(await readJson<Partial<Prefs>>(prefsFile())) }
 }
 
 async function setPrefs(patch: Partial<Prefs>): Promise<Prefs> {
   const next = { ...(await readPrefs()), ...patch }
-  await fs.mkdir(dir(), { recursive: true })
   await atomicWrite(prefsFile(), JSON.stringify(next))
   return next
 }
@@ -97,6 +51,9 @@ async function score(req: ScoreRequest): Promise<Score> {
 }
 
 const MIN_SIZE = { width: 800, height: 680 }
+
+/** Unset means the macOS default, which is natural scrolling. */
+const naturalScroll = () => process.platform !== 'darwin' || systemPreferences.getUserDefault('com.apple.swipescrolldirection', 'string') !== '0'
 
 function createWindow() {
   nativeTheme.themeSource = 'dark'
@@ -119,6 +76,11 @@ function createWindow() {
   // A reloaded renderer has forgotten its focus tasks, so it must not stay hidden behind the menubar.
   win.webContents.on('did-finish-load', menubar.leave)
   win.on('closed', menubar.leave)
+  // Wheel events alone can't tell when the fingers leave the trackpad.
+  win.webContents.on('input-event', (_e, input) => {
+    if (input.type !== 'gestureScrollBegin' && input.type !== 'gestureScrollEnd') return
+    win.webContents.send('scroll:touch', { down: input.type === 'gestureScrollBegin', natural: naturalScroll() } satisfies ScrollTouch)
+  })
   win.webContents.setWindowOpenHandler(({ url }) => {
     shell.openExternal(url)
     return { action: 'deny' }
@@ -128,18 +90,30 @@ function createWindow() {
 }
 
 app.whenReady().then(async () => {
-  await db.connect((await readDbUrl()).url)
+  db.open(file('incremental.db'))
+  await sync.init()
 
   ipcMain.handle('data:load', () => db.load())
-  ipcMain.handle('data:save', (_e, data: Data) => db.save(data))
-  ipcMain.handle('db:status', () => dbStatus())
-  ipcMain.handle('db:set', (_e, url: string | null) => setDb(url))
+  ipcMain.handle('data:save', (_e, data: Data, rev: number) => {
+    if (db.save(data, rev)) sync.afterSave()
+  })
+  ipcMain.handle('sync:status', () => sync.current())
+  ipcMain.handle('sync:connect', (_e, req: ConnectRequest) => sync.connect(req))
+  ipcMain.handle('sync:now', () => sync.sync().then(sync.current))
   ipcMain.handle('key:status', () => keyStatus())
   ipcMain.handle('key:set', (_e, key: string | null) => setKey(key))
   ipcMain.handle('score:day', (_e, req: ScoreRequest) => score(req))
   ipcMain.handle('prefs:get', () => readPrefs())
   ipcMain.handle('prefs:set', (_e, patch: Partial<Prefs>) => setPrefs(patch))
+  ipcMain.handle('dictation:start', () => {
+    if (process.platform === 'darwin') Menu.sendActionToFirstResponder('startDictation:')
+  })
+  ipcMain.on('haptic', haptic.tap)
+  haptic.prepare()
   menubar.register()
+
+  powerMonitor.on('resume', sync.nudge)
+  app.on('browser-window-focus', sync.nudge)
 
   createWindow()
   app.on('activate', () => {
@@ -153,7 +127,7 @@ app.on('will-quit', (e) => {
   if (quitting) return
   quitting = true
   e.preventDefault()
-  const cleanup = db.settle().then(() => db.connect(null))
+  const cleanup = sync.flush().finally(db.close)
   const deadline = new Promise((r) => setTimeout(r, 5000))
   Promise.race([cleanup, deadline]).finally(() => app.exit(0))
 })

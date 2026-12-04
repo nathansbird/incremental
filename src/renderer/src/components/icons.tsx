@@ -60,3 +60,22 @@ export const CloseIcon = () => (
     <path d="M4 4l8 8M12 4l-8 8" />
   </Icon>
 )
+
+export const PlusIcon = () => (
+  <Icon>
+    <path d="M8 3.5v9M3.5 8h9" />
+  </Icon>
+)
+
+export const ChevronDownIcon = () => (
+  <Icon size={12}>
+    <path d="M4 6.5l4 4 4-4" />
+  </Icon>
+)
+
+export const MicIcon = () => (
+  <Icon>
+    <rect x="6" y="2" width="4" height="7.5" rx="2" />
+    <path d="M3.75 7.5a4.25 4.25 0 0 0 8.5 0M8 11.75V14" />
+  </Icon>
+)

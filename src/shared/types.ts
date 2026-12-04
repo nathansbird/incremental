@@ -1,4 +1,4 @@
-// Shared data model. The renderer holds it as one document; main stores it as Postgres rows.
+// Shared data model. The renderer holds it as one document; main and the server store it as synced rows.
 
 export interface Project {
   id: string
@@ -24,6 +24,18 @@ export interface Task {
   fate?: 'carry' | 'drop'
   /** set aside during the day: out of the plan, never carried over, not counted as a miss */
   skipped?: boolean
+}
+
+export interface Note {
+  id: string
+  title: string
+  body: string
+  /** absent on a general note */
+  projectId?: string
+  /** the task it was written against; task ids survive carry-over */
+  taskId?: string
+  createdAt: string
+  updatedAt: string
 }
 
 export interface Ratings {
@@ -77,7 +89,7 @@ export interface Settings {
   model: string
 }
 
-/** Preferences that belong to this Mac, kept in a local file instead of the shared database. */
+/** Preferences that belong to this Mac, kept in a local file instead of the synced data. */
 export interface Prefs {
   /** focus mode hides the window and moves the chosen tasks to the menubar */
   menubarFocus: boolean
@@ -94,6 +106,13 @@ export interface FocusItem {
   done: boolean
 }
 
+/** Fingers landing on or leaving the trackpad during a two-finger scroll. */
+export interface ScrollTouch {
+  down: boolean
+  /** macOS natural scrolling: content follows the fingers */
+  natural: boolean
+}
+
 /** What was clicked in the menubar: a task to tick or untick, or the way back to the window. */
 export type MenubarEvent = { type: 'toggle'; id: string } | { type: 'exit' }
 
@@ -103,6 +122,7 @@ export interface Data {
   days: Record<string, Day>
   /** carry-over pool: suggestions, never obligations */
   backlog: Task[]
+  notes: Note[]
   settings: Settings
 }
 
@@ -130,19 +150,48 @@ export interface KeyStatus {
   source: 'env' | 'stored' | null
 }
 
-export interface DbStatus {
-  configured: boolean
+/** Where the data lives besides this Mac. `none` until the first launch's choice is made. */
+export type SyncMode = 'none' | 'offline' | 'server'
+
+export type ConnectRequest = { mode: 'offline' } | { mode: 'server'; url: string; key: string }
+
+export interface SyncStatus {
+  mode: SyncMode
+  /** the server's address, never the key */
+  url: string | null
+  /** env means INCREMENTAL_SERVER_URL and INCREMENTAL_API_KEY, which the app can't change */
   source: 'env' | 'stored' | 'browser' | null
-  /** host and database name, never the credentials */
-  host: string | null
+  state: 'idle' | 'syncing' | 'unreachable' | 'rejected' | 'error'
+  /** rows edited here that the server hasn't received */
+  pending: number
+  lastSyncedAt: string | null
+  error: string | null
+}
+
+/** A loaded document and the revision main diffs its next save against. */
+export interface Loaded {
+  data: Data
+  rev: number
+}
+
+/** What GET /v1/status answers. `instance` changes only when the server's data is replaced. */
+export interface ServerInfo {
+  instance: string
+  version: string
 }
 
 export interface Bridge {
   kind: 'electron' | 'web'
-  load(): Promise<Data | null>
-  save(data: Data): Promise<void>
-  dbStatus(): Promise<DbStatus>
-  setDb(url: string | null): Promise<DbStatus>
+  load(): Promise<Loaded>
+  /** `rev` is the revision of the load this document grew from. */
+  save(data: Data, rev: number): Promise<void>
+  syncStatus(): Promise<SyncStatus>
+  /** Choose offline, or a server (verified before it's kept). Resolves after the first sync. */
+  connect(req: ConnectRequest): Promise<SyncStatus>
+  syncNow(): Promise<SyncStatus>
+  onSyncStatus(fn: (s: SyncStatus) => void): () => void
+  /** Another device or an integration changed the data. Returns the unsubscribe. */
+  onRemoteChange(fn: () => void): () => void
   keyStatus(): Promise<KeyStatus>
   setKey(key: string | null): Promise<KeyStatus>
   score(req: ScoreRequest): Promise<Score>
@@ -152,6 +201,12 @@ export interface Bridge {
   menubar(items: FocusItem[] | null): Promise<void>
   /** Listen for clicks in the menubar panel. Returns the unsubscribe. */
   onMenubar(fn: (e: MenubarEvent) => void): () => void
+  /** Start macOS dictation in the focused text field. */
+  dictate(): Promise<void>
+  /** One tap of trackpad haptic feedback. */
+  haptic(): void
+  /** Listen for the trackpad being touched and released while scrolling. Returns the unsubscribe. */
+  onScrollTouch(fn: (e: ScrollTouch) => void): () => void
 }
 
 /** The menubar panel's own, much smaller bridge. */

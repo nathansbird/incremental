@@ -1,16 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
-import type { Data, Day, DbStatus, Project, ProjectDay, Task } from '../../../shared/types'
-import { DEFAULT_MODEL, DIFFICULTY_STEPS } from '../../../shared/types'
+import type { Data, Day, Project, ProjectDay, SyncStatus, Task } from '../../../shared/types'
+import { DIFFICULTY_STEPS } from '../../../shared/types'
 import { Connect } from '../screens/Connect'
 import { bridge, errorText } from './bridge'
-
-const empty = (): Data => ({
-  version: 1,
-  projects: [],
-  days: {},
-  backlog: [],
-  settings: { model: DEFAULT_MODEL }
-})
 
 interface Store {
   data: Data
@@ -18,36 +10,40 @@ interface Store {
   update: (fn: (draft: Data) => void) => void
   /** Last save failure, cleared once a save lands. Unsaved edits are retried. */
   saveError: string | null
-  /** Save what's pending, forget the stored database, and return to the connect screen. */
-  disconnect: () => Promise<void>
+  sync: SyncStatus
+  /** Save what's pending and show the connect screen, to go offline or pick another server. */
+  reconnect: () => Promise<void>
 }
 
 const Ctx = createContext<Store | null>(null)
 
-type Conn = { state: 'loading' } | { state: 'connect'; status: DbStatus; error?: string } | { state: 'ready' }
+type Conn = { state: 'loading' } | { state: 'connect'; cancelable: boolean } | { state: 'ready' }
 
 export function DataProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<Data | null>(null)
   const [conn, setConn] = useState<Conn>({ state: 'loading' })
+  const [sync, setSync] = useState<SyncStatus | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
   const pending = useRef<Data | null>(null)
   const timer = useRef<number>(0)
   const sent = useRef(0)
+  const rev = useRef(0)
+  const edits = useRef(0)
 
   const open = useCallback(async () => {
     setConn({ state: 'loading' })
-    const status = await bridge.dbStatus()
-    if (!status.configured) return setConn({ state: 'connect', status })
-    try {
-      setData((await bridge.load()) ?? empty())
-      setConn({ state: 'ready' })
-    } catch (err) {
-      setConn({ state: 'connect', status, error: errorText(err) })
-    }
+    const status = await bridge.syncStatus()
+    setSync(status)
+    if (status.mode === 'none') return setConn({ state: 'connect', cancelable: false })
+    const loaded = await bridge.load()
+    rev.current = loaded.rev
+    setData(loaded.data)
+    setConn({ state: 'ready' })
   }, [])
 
   useEffect(() => {
     open()
+    return bridge.onSyncStatus(setSync)
   }, [open])
 
   const flush = useCallback(async (): Promise<void> => {
@@ -57,7 +53,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     pending.current = null
     const id = ++sent.current
     try {
-      await bridge.save(next)
+      await bridge.save(next, rev.current)
       if (id === sent.current) setSaveError(null)
     } catch (err) {
       if (id !== sent.current) return
@@ -68,46 +64,62 @@ export function DataProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  /** Adopts what another device wrote. An edit made while loading wins the race, and the refresh tries again. */
+  const refresh = useCallback(async (): Promise<void> => {
+    await flush().catch(() => {})
+    const mark = edits.current
+    const loaded = await bridge.load()
+    if (edits.current !== mark) {
+      window.setTimeout(() => void refresh(), 1000)
+      return
+    }
+    rev.current = loaded.rev
+    setData(loaded.data)
+  }, [flush])
+
+  useEffect(() => bridge.onRemoteChange(() => void refresh()), [refresh])
+
   useEffect(() => {
     const onUnload = () => void flush().catch(() => {})
     window.addEventListener('beforeunload', onUnload)
     return () => window.removeEventListener('beforeunload', onUnload)
   }, [flush])
 
-  const update = useCallback((fn: (draft: Data) => void) => {
-    setData((prev) => {
-      if (!prev) return prev
-      const next = structuredClone(prev)
-      fn(next)
-      pending.current = next
-      window.clearTimeout(timer.current)
-      timer.current = window.setTimeout(() => void flush().catch(() => {}), 250)
-      return next
-    })
+  const update = useCallback(
+    (fn: (draft: Data) => void) => {
+      edits.current++
+      setData((prev) => {
+        if (!prev) return prev
+        const next = structuredClone(prev)
+        fn(next)
+        pending.current = next
+        window.clearTimeout(timer.current)
+        timer.current = window.setTimeout(() => void flush().catch(() => {}), 250)
+        return next
+      })
+    },
+    [flush]
+  )
+
+  const reconnect = useCallback(async () => {
+    await flush()
+    setConn({ state: 'connect', cancelable: true })
   }, [flush])
 
-  const disconnect = useCallback(async () => {
-    await flush()
-    await bridge.setDb(null)
-    setData(null)
-    await open()
-  }, [flush, open])
-
-  if (conn.state === 'loading') return null
+  if (conn.state === 'loading' || !sync) return null
   if (conn.state === 'connect')
     return (
       <Connect
-        status={conn.status}
-        error={conn.error}
-        onRetry={open}
-        onConnect={async (url) => {
-          await bridge.setDb(url)
+        status={sync}
+        onConnect={async (req) => {
+          setSync(await bridge.connect(req))
           await open()
         }}
+        onCancel={conn.cancelable ? () => setConn({ state: 'ready' }) : undefined}
       />
     )
   if (!data) return null
-  return <Ctx.Provider value={{ data, update, saveError, disconnect }}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={{ data, update, saveError, sync, reconnect }}>{children}</Ctx.Provider>
 }
 
 export function useStore(): Store {
