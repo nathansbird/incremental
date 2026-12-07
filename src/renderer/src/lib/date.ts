@@ -8,6 +8,17 @@ export const parseKey = (k: string): Date => {
 export const longDate = (k: string): string =>
   parseKey(k).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })
 
+const ordinal = (n: number): string => {
+  const v = n % 100
+  return n + (['th', 'st', 'nd', 'rd'][(v - 20) % 10] ?? ['th', 'st', 'nd', 'rd'][v] ?? 'th')
+}
+
+/** "Friday, December 4th" */
+export const ordinalDate = (k: string): string => {
+  const d = parseKey(k)
+  return `${weekday(k)}, ${d.toLocaleDateString(undefined, { month: 'long' })} ${ordinal(d.getDate())}`
+}
+
 export const shortDate = (k: string): string =>
   parseKey(k).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 

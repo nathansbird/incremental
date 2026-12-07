@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { Data, Day, Note, Project, Task } from '../../src/shared/types'
+import type { Data, Day, MorningBrief, Note, Project, Task } from '../../src/shared/types'
 import { DIFFICULTY_STEPS } from '../../src/shared/types'
 
 export class HttpError extends Error {
@@ -210,6 +210,16 @@ export function deleteNote(draft: Data, id: string) {
   const i = draft.notes.findIndex((n) => n.id === id)
   if (i < 0) throw notFound(`Note ${id}`)
   draft.notes.splice(i, 1)
+}
+
+/** Sets the brief for a morning, replacing one already posted for that date. */
+export function postBrief(draft: Data, date: string, body: string): MorningBrief {
+  if (!isDate(date)) throw new HttpError(400, 'Date must be YYYY-MM-DD.')
+  if (!body.trim()) throw new HttpError(400, 'Body is required.')
+  const now = new Date().toISOString()
+  const brief: MorningBrief = { date, body, createdAt: draft.briefs[date]?.createdAt ?? now, updatedAt: now }
+  draft.briefs[date] = brief
+  return brief
 }
 
 /** Morning and night entries for one project, oldest first. */

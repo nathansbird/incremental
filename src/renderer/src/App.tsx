@@ -5,12 +5,13 @@ import type { SyncStatus } from '../../shared/types'
 import { dateKey } from './lib/date'
 import { usePrefs } from './lib/prefs'
 import { setScene, type Scene } from './lib/scene'
-import { DataProvider, activeProjects, load, newDay, pendingDay, planned, sweepAbandoned, useStore } from './lib/store'
+import { DataProvider, activeProjects, briefDue, load, newDay, pendingDay, planned, sweepAbandoned, useStore } from './lib/store'
 import Backdrop from './daylight/Backdrop'
 import { Brief } from './screens/Brief'
 import { Center } from './screens/Center'
 import { Focus, MenubarFocus } from './screens/Focus'
 import { Closed, Gate, History, Settings } from './screens/Misc'
+import { Morning } from './screens/Morning'
 import { Notes } from './screens/Notes'
 import { Plan } from './screens/Plan'
 import { Projects } from './screens/Projects'
@@ -95,6 +96,9 @@ function Router() {
   } else if (day?.phase === 'today') {
     key = `${today}:today`
     screen = <Today date={today} onFocus={setFocus} />
+  } else if (day && briefDue(data, day)) {
+    key = `${today}:morning`
+    screen = <Morning date={today} />
   } else if (day) {
     key = `${today}:${day.phase}`
     const P = { center: Center, plan: Plan, brief: Brief, review: Review, reveal: Reveal, closed: Closed }[day.phase]

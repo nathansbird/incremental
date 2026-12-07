@@ -128,6 +128,16 @@ function build(store: RowStore): McpServer {
   )
 
   server.registerTool(
+    'post_brief',
+    {
+      description:
+        "Post the morning brief for a day. The person reads it when they open the app that morning, before going through their projects. Markdown (headings, bold, italics, links, lists, simple tables, inline code) is rendered; plain text works too and keeps its line breaks. Posting again for the same date replaces the body, but a brief the person has already read is not shown again. Without a date, uses the server's today.",
+      inputSchema: { body: z.string().min(1).describe('Markdown or plain text.'), date: date.optional() }
+    },
+    ({ body, date }) => json(store.edit((draft) => domain.postBrief(draft, date ?? domain.today(), body)))
+  )
+
+  server.registerTool(
     'get_journal',
     {
       description:

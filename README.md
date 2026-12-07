@@ -4,6 +4,7 @@ A daily operating system for working across several projects. Desktop app for ma
 
 ## The day
 
+0. **Morning brief.** If an agent posted a brief for today (the `post_brief` MCP tool, see `server/README.md`), it's shown once before centering starts.
 1. **Center.** One project at a time: name, description, thesis. Read what you wrote last time (you can't skip it). Decide whether you're working on it today. If you are, rate urgency and difficulty (1, 2, 5 or 10). Write at least 30 words; 50 is the aim, 100 gets a celebration.
 2. **Plan.** For each project you're working on, hardest first, write today's action items and give each one a difficulty (1, 2, 5 or 10). Carried-over items sit in a pool you can pull from. Nothing gets added automatically.
 3. **Brief.** Where your effort is going (by difficulty points), and how heavy today is compared with your recent average.

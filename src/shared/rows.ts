@@ -39,6 +39,7 @@ export const TABLES: Table[] = [
         project_order: x.order,
         cursor_pos: x.cursor,
         skipped: !!x.skipped,
+        brief_read: !!x.briefRead,
         score_delta: x.score?.delta ?? null,
         score_headline: x.score?.headline ?? null,
         score_rationale: x.score?.rationale ?? null,
@@ -112,6 +113,11 @@ export const TABLES: Table[] = [
         created_at: n.createdAt,
         updated_at: n.updatedAt
       }))
+  },
+  {
+    name: 'briefs',
+    key: ['date'],
+    rows: (d) => Object.values(d.briefs).map((b) => ({ date: b.date, body: b.body, created_at: b.createdAt, updated_at: b.updatedAt }))
   }
 ]
 
@@ -193,7 +199,10 @@ export function fromRows(tables: Map<string, Row[]>): Data {
       ...(r.task_id ? { taskId: str(r.task_id) } : {}),
       createdAt: str(r.created_at),
       updatedAt: str(r.updated_at)
-    }))
+    })),
+    briefs: Object.fromEntries(
+      get('briefs').map((r) => [str(r.date), { date: str(r.date), body: str(r.body ?? ''), createdAt: str(r.created_at), updatedAt: str(r.updated_at) }])
+    )
   }
 
   for (const r of [...get('days')].sort((a, b) => cmp(a.date, b.date))) {
@@ -208,6 +217,7 @@ export function fromRows(tables: Map<string, Row[]>): Data {
     }
     if (r.closed_at) day.closedAt = str(r.closed_at)
     if (r.skipped) day.skipped = true
+    if (r.brief_read) day.briefRead = true
     if (r.score_delta !== null && r.score_delta !== undefined) {
       day.score = {
         delta: num(r.score_delta),

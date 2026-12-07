@@ -52,7 +52,8 @@ async function read(url: string): Promise<Data> {
         ...(r.task_id && { taskId: r.task_id }),
         createdAt: iso(r.created_at),
         updatedAt: iso(r.updated_at)
-      }))
+      })),
+      briefs: {}
     }
 
     for (const r of days) {

@@ -112,7 +112,7 @@ Edits made through the API and MCP reach the app on its next sync.
 
 ## MCP
 
-The server is also an MCP server, at `/mcp` (Streamable HTTP, stateless). Its tools let an agent read days, journals, projects, the backlog and notes, add and update tasks, and write notes.
+The server is also an MCP server, at `/mcp` (Streamable HTTP, stateless). Its tools let an agent read days, journals, projects, the backlog and notes, add and update tasks, write notes, and post the morning brief (`post_brief`), which the app shows before centering when it's for that day.
 
 Claude Code:
 

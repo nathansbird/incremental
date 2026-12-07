@@ -38,6 +38,14 @@ export interface Note {
   updatedAt: string
 }
 
+/** Written by an agent for one morning, shown before centering. Plain text for now. */
+export interface MorningBrief {
+  date: string
+  body: string
+  createdAt: string
+  updatedAt: string
+}
+
 export interface Ratings {
   planning: number | null
   alignment: number | null
@@ -83,6 +91,8 @@ export interface Day {
   score?: Score
   /** closed without review — no score, index unchanged */
   skipped?: boolean
+  /** the morning brief was read before centering */
+  briefRead?: boolean
 }
 
 export interface Settings {
@@ -123,6 +133,8 @@ export interface Data {
   /** carry-over pool: suggestions, never obligations */
   backlog: Task[]
   notes: Note[]
+  /** by date */
+  briefs: Record<string, MorningBrief>
   settings: Settings
 }
 

@@ -158,6 +158,13 @@ export function newDay(data: Data, date: string): Day {
   }
 }
 
+/** A brief for this morning that hasn't been read, and centering hasn't started, so it won't cut in mid-flow. */
+export function briefDue(data: Data, day: Day): boolean {
+  if (day.phase !== 'center' || day.briefRead || !data.briefs[day.date]) return false
+  const begun = day.cursor > 0 || Object.values(day.projects).some((pd) => pd.working !== null || pd.readYesterday || pd.morning.trim())
+  return !begun
+}
+
 /** Most recent day before `date` that has any writing for `projectId`. */
 export function previousEntry(data: Data, date: string, projectId: string): { date: string; pd: ProjectDay } | null {
   const keys = Object.keys(data.days).filter((k) => k < date).sort().reverse()

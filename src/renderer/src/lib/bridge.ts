@@ -10,7 +10,7 @@ declare global {
 
 const KEY = 'incremental:data'
 const browser: SyncStatus = { mode: 'offline', url: null, source: 'browser', state: 'idle', pending: 0, lastSyncedAt: null, error: null }
-const blank: Data = { version: 1, projects: [], days: {}, backlog: [], notes: [], settings: { model: DEFAULT_MODEL } }
+const blank: Data = { version: 1, projects: [], days: {}, backlog: [], notes: [], briefs: {}, settings: { model: DEFAULT_MODEL } }
 
 /** Browser fallback: localStorage + the local scorer. Used by `npm run web`. */
 const web: Bridge = {
