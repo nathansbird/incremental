@@ -6,7 +6,7 @@ import { useEffect, useSyncExternalStore } from 'react'
  */
 export interface Scene {
   /** day phase, or the overlay/setup screen on top of it */
-  phase: 'setup' | 'center' | 'plan' | 'brief' | 'today' | 'gate' | 'review' | 'reveal' | 'closed' | 'projects' | 'notes' | 'history' | 'settings' | 'blank'
+  phase: 'setup' | 'center' | 'morning' | 'plan' | 'brief' | 'today' | 'gate' | 'review' | 'reveal' | 'closed' | 'projects' | 'notes' | 'history' | 'settings' | 'blank'
   /** share of today's difficulty points done, 0–1 */
   progress: number
   /** today's score once revealed, percent in [-0.2, 1] */

@@ -38,7 +38,7 @@ export interface Note {
   updatedAt: string
 }
 
-/** Written by an agent for one morning, shown before centering. Plain text for now. */
+/** Written by an agent for one morning, shown before centering. Markdown with fenced chart and task blocks (see shared/brief.ts). */
 export interface MorningBrief {
   date: string
   body: string

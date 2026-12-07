@@ -14,5 +14,5 @@
     "types": ["node"],
     "noEmit": true
   },
-  "include": ["src", "../src/shared/rows.ts", "../src/shared/store.ts", "../src/shared/types.ts"]
+  "include": ["src", "../src/shared/brief.ts", "../src/shared/rows.ts", "../src/shared/store.ts", "../src/shared/types.ts"]
 }

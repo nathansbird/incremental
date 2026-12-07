@@ -11,7 +11,7 @@ import { Brief } from './screens/Brief'
 import { Center } from './screens/Center'
 import { Focus, MenubarFocus } from './screens/Focus'
 import { Closed, Gate, History, Settings } from './screens/Misc'
-import { Morning } from './screens/Morning'
+import { Briefs, Morning } from './screens/Morning'
 import { Notes } from './screens/Notes'
 import { Plan } from './screens/Plan'
 import { Projects } from './screens/Projects'
@@ -19,7 +19,7 @@ import { Reveal } from './screens/Reveal'
 import { Review } from './screens/Review'
 import { Today } from './screens/Today'
 
-type Overlay = null | 'projects' | 'notes' | 'history' | 'settings'
+type Overlay = null | 'brief' | 'projects' | 'notes' | 'history' | 'settings'
 
 /** The calendar day, re-checked on focus so an overnight window rolls over. */
 function useToday(): string {
@@ -73,6 +73,9 @@ function Router() {
   if (setup) {
     key = 'setup'
     screen = <Projects setup onDone={() => setSetup(false)} />
+  } else if (overlay === 'brief') {
+    key = 'brief'
+    screen = <Briefs today={today} onDone={() => setOverlay(null)} />
   } else if (overlay === 'projects') {
     key = 'projects'
     screen = <Projects onDone={() => setOverlay(null)} />
@@ -107,7 +110,7 @@ function Router() {
 
   // Tell the backdrop where we are. `shown` is the day on screen (a pending one wins).
   const shown = pending ?? day
-  const phase = (setup ? 'setup' : overlay ?? (pending?.phase === 'today' ? 'gate' : shown?.phase) ?? 'blank') as Scene['phase']
+  const phase = (setup ? 'setup' : overlay === 'brief' ? 'morning' : overlay ?? (pending?.phase === 'today' ? 'gate' : shown?.phase) ?? 'blank') as Scene['phase']
   const plan = shown ? planned(shown.tasks) : []
   const total = load(plan)
   const sceneKey = JSON.stringify({
@@ -119,6 +122,7 @@ function Router() {
 
   const series = indexSeries(data.days)
   const index = series.length ? series[series.length - 1].value : 1
+  const hasBriefs = Object.keys(data.briefs).some((d) => d <= today)
   const flowing = day && ['center', 'plan', 'review', 'reveal'].includes(day.phase) && !overlay
 
   return (
@@ -130,6 +134,11 @@ function Router() {
             <button onClick={() => setOverlay(overlay === 'history' ? null : 'history')} className={overlay === 'history' ? 'on' : ''}>
               {index.toFixed(4)}
             </button>
+            {hasBriefs && (
+              <button onClick={() => setOverlay(overlay === 'brief' ? null : 'brief')} className={overlay === 'brief' ? 'on' : ''}>
+                brief
+              </button>
+            )}
             <button onClick={() => setOverlay(overlay === 'notes' ? null : 'notes')} className={overlay === 'notes' ? 'on' : ''}>
               notes
             </button>

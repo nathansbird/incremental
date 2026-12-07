@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { briefErrors } from '../../src/shared/brief'
 import type { Data, Day, MorningBrief, Note, Project, Task } from '../../src/shared/types'
 import { DIFFICULTY_STEPS } from '../../src/shared/types'
 
@@ -216,6 +217,9 @@ export function deleteNote(draft: Data, id: string) {
 export function postBrief(draft: Data, date: string, body: string): MorningBrief {
   if (!isDate(date)) throw new HttpError(400, 'Date must be YYYY-MM-DD.')
   if (!body.trim()) throw new HttpError(400, 'Body is required.')
+  const known = (ref: string) => draft.projects.some((p) => p.id === ref || p.name.toLowerCase() === ref.trim().toLowerCase())
+  const errors = briefErrors(body, known)
+  if (errors.length) throw new HttpError(400, `The brief was not posted. Fix these blocks and post again:\n${errors.map((e) => `- ${e}`).join('\n')}`)
   const now = new Date().toISOString()
   const brief: MorningBrief = { date, body, createdAt: draft.briefs[date]?.createdAt ?? now, updatedAt: now }
   draft.briefs[date] = brief

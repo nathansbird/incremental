@@ -63,6 +63,7 @@ const SKIES = {
 function target(s: Scene): Sky {
   switch (s.phase) {
     case 'setup':
+    case 'morning':
     case 'center': {
       // the sun sits a little lower while you write
       const d = SKIES.dawn

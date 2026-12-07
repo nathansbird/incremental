@@ -79,3 +79,15 @@ export const MicIcon = () => (
     <path d="M3.75 7.5a4.25 4.25 0 0 0 8.5 0M8 11.75V14" />
   </Icon>
 )
+
+export const ChevronLeftIcon = () => (
+  <Icon>
+    <path d="M10 3.5L5.5 8l4.5 4.5" />
+  </Icon>
+)
+
+export const ChevronRightIcon = () => (
+  <Icon>
+    <path d="M6 3.5l4.5 4.5L6 12.5" />
+  </Icon>
+)
