@@ -10,7 +10,7 @@ A daily operating system for working across several projects. Desktop app for ma
 3. **Brief.** Where your effort is going (by difficulty points), and how heavy today is compared with your recent average.
 4. **Today.** An overview of the plan. Clicking a task selects it; the action bar then marks the selection complete, edits a single task, deletes, or enters focus mode. Focus mode switches the window to a view of only the selected tasks, and there a click ticks one off. With Settings > Focus mode set to Menubar, it closes the window instead and puts those tasks under a menubar item, which is easier on a single screen; the Dock icon or Back to overview brings the window back. Deleted tasks move to Skipped: they leave the day's totals, never carry over, and the scorer doesn't count them as misses by default.
 5. **Review.** Reread the morning, write the night entry, decide what carries over and what gets dropped, and rate each project on Planning, Alignment and Satisfaction.
-6. **Reveal.** Claude scores the day from −0.2% (failure) to +1% (perfect). Your index starts at 1.0000 and compounds.
+6. **Reveal.** Claude scores the day from −0.2% to +1%. Showing up and moving the plan forward earns the full +1%. The score drops only for planned work you chose to avoid, or for a day you gave up on. Blockers from other people, deliberate rescoping, future work, rough results and a hard mood don't count against you. Your index starts at 1.0000 and compounds.
 
 If you open the app after leaving a day unreviewed, it asks whether to review it or let it go.
 
@@ -51,7 +51,9 @@ Set `APPLE_KEYCHAIN_PROFILE` to use a different profile name. `npm run release -
 
 Add an Anthropic API key in **Settings**. It's encrypted with Electron `safeStorage`, which on macOS uses a key held in the Keychain. You can also set `ANTHROPIC_API_KEY` in the environment instead. The default model is `claude-opus-5-5`, and you can change it in Settings. Server-side refusal fallback is enabled.
 
-Without a key, or if the API call fails, the app scores the day locally from completion weighted by difficulty plus your ratings. The reveal says which scorer was used.
+Without a key, or if the API call fails, the app scores the day locally from how much of the plan got done, weighted by difficulty: all of it is +1% and none of it is −0.2%. The reveal says which scorer was used.
+
+**Settings > Rescore past days** reruns every closed day through the current scorer and replaces its score. Use it after changing the scoring rules.
 
 ## Data
 

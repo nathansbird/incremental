@@ -153,7 +153,6 @@ export interface ScoreRequest {
     ratings: Ratings
     tasks: { title: string; difficulty: number; done: boolean; skipped?: boolean }[]
   }[]
-  recent: { date: string; delta: number }[]
   model: string
 }
 

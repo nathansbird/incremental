@@ -7,39 +7,27 @@ export const clampDelta = (d: number): number =>
   Math.round(Math.min(MAX_DELTA, Math.max(MIN_DELTA, d)) * 100) / 100
 
 /**
- * Deterministic fallback when Claude isn't available.
- * q ∈ [0,1] blends weighted completion with the three reflection ratings,
- * then maps piecewise: 0 → -0.2%, 0.5 → 0%, 1 → +1%.
+ * Deterministic fallback when Claude isn't available: difficulty-weighted completion of the
+ * non-skipped tasks, mapped linearly so that everything done is +1% and nothing done is -0.2%.
  */
 export function localScore(req: ScoreRequest): Score {
-  const working = req.projects.filter((p) => p.working)
-  const tasks = working.flatMap((p) => p.tasks).filter((t) => !t.skipped)
+  const tasks = req.projects.filter((p) => p.working).flatMap((p) => p.tasks).filter((t) => !t.skipped)
   const total = tasks.reduce((s, t) => s + t.difficulty, 0)
   const done = tasks.filter((t) => t.done).reduce((s, t) => s + t.difficulty, 0)
   const completion = total > 0 ? done / total : null
 
-  const ratings = working.flatMap((p) =>
-    [p.ratings.planning, p.ratings.alignment, p.ratings.satisfaction].filter(
-      (r): r is number => typeof r === 'number'
-    )
-  )
-  const ratingQ = ratings.length ? ratings.reduce((s, r) => s + (r - 1) / 4, 0) / ratings.length : null
-
-  let q: number
-  if (completion !== null && ratingQ !== null) q = 0.5 * completion + 0.5 * ratingQ
-  else q = completion ?? ratingQ ?? 0.5
-
-  const delta = clampDelta(q >= 0.5 ? ((q - 0.5) / 0.5) * MAX_DELTA : ((0.5 - q) / 0.5) * MIN_DELTA)
+  const delta = completion === null ? 0 : clampDelta(MIN_DELTA + completion * (MAX_DELTA - MIN_DELTA))
 
   const headline =
     delta >= 0.85 ? 'A clean day.' : delta >= 0.5 ? 'Real ground taken.' : delta >= 0.15 ? 'Forward.' : delta > -0.15 ? 'Held the line.' : 'Off course.'
 
-  const pct = completion === null ? '—' : `${Math.round(completion * 100)}%`
-  const avg = ratings.length ? (ratings.reduce((s, r) => s + r, 0) / ratings.length).toFixed(1) : '—'
   return {
     delta,
     headline,
-    rationale: `Scored locally: ${pct} of planned effort completed, reflections averaging ${avg}/5.`,
+    rationale:
+      completion === null
+        ? 'Scored locally: no planned tasks to measure.'
+        : `Scored locally: ${Math.round(completion * 100)}% of planned effort completed.`,
     source: 'local',
     at: new Date().toISOString()
   }

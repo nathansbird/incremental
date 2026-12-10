@@ -10,7 +10,7 @@ import { longDate, relativeLabel, shortDate, weekday } from '../lib/date'
 import { setPrefs, usePrefs } from '../lib/prefs'
 import { moveToBacklog, useStore } from '../lib/store'
 import { pct } from '../lib/text'
-import { projection } from './Reveal'
+import { buildRequest, projection } from './Reveal'
 
 /** After the reveal: the day is done. */
 export function Closed({ date }: { date: string }) {
@@ -137,12 +137,29 @@ export function Settings({ onDone }: { onDone: () => void }) {
   const [key, setKey] = useState('')
   const [syncing, setSyncing] = useState(false)
   const [leaveError, setLeaveError] = useState<string | null>(null)
+  const [rescore, setRescore] = useState<{ done: number; total: number; error?: string } | null>(null)
   const { menubarFocus } = usePrefs()
   useEnergy(0.3)
 
   useEffect(() => {
     bridge.keyStatus().then(setStatus)
   }, [])
+
+  const rescoreAll = async () => {
+    const dates = indexSeries(data.days).map((p) => p.date)
+    if (!dates.length || !window.confirm(`Rescore all ${dates.length} closed days with the current scorer? This replaces their scores.`)) return
+    setRescore({ done: 0, total: dates.length })
+    for (const [i, date] of dates.entries()) {
+      try {
+        const s = await bridge.score(buildRequest(data, date))
+        update((d) => void (d.days[date].score = s))
+        setRescore({ done: i + 1, total: dates.length })
+      } catch (e) {
+        setRescore({ done: i, total: dates.length, error: `Stopped at ${shortDate(date)}: ${errorText(e)}` })
+        return
+      }
+    }
+  }
 
   const exportJson = () => {
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
@@ -172,7 +189,7 @@ export function Settings({ onDone }: { onDone: () => void }) {
                 ? status.source === 'env'
                   ? 'Claude scores your days, using ANTHROPIC_API_KEY.'
                   : 'Claude scores your days. Key encrypted via Keychain.'
-                : 'No key. Days are scored locally from completion and ratings.'}
+                : 'No key. Days are scored locally from how much of the plan got done.'}
           </p>
           {bridge.kind === 'electron' && status?.source !== 'env' && (
             <div className="row gap">
@@ -209,6 +226,13 @@ export function Settings({ onDone }: { onDone: () => void }) {
             />
             <span className="label">model</span>
           </div>
+          <div className="row gap">
+            <Button variant="ghost" disabled={!!rescore && !rescore.error && rescore.done < rescore.total} onClick={rescoreAll}>
+              {rescore && !rescore.error && rescore.done < rescore.total ? `Rescoring ${rescore.done + 1} of ${rescore.total}` : 'Rescore past days'}
+            </Button>
+            {rescore && !rescore.error && rescore.done === rescore.total && <span className="muted small">Rescored {rescore.total} days.</span>}
+          </div>
+          {rescore?.error && <p className="small down">{rescore.error}</p>}
         </Rise>
 
         {bridge.kind === 'electron' && (

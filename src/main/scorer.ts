@@ -2,23 +2,28 @@ import Anthropic from '@anthropic-ai/sdk'
 import type { Score, ScoreRequest } from '../shared/types'
 import { clampDelta } from '../shared/score'
 
-const SYSTEM = `You score one workday for a person who runs several projects at once. Their score is a compounding index: each day multiplies it by (1 + delta/100).
+const SYSTEM = `You score one workday for a person who runs several projects at once. Their score is a compounding index: each day multiplies it by (1 + delta/100). The idea is getting 1% better every day: the person earns the full 1% by showing up and moving their plan forward, not by having a flawless day.
 
 delta is a percentage between -0.2 and 1.0:
-  1.0  — a completely perfect day. The plan captured what actually mattered and the hard and urgent work got done.
-  0.5  — a strong day with real progress on what matters, a few misses.
-  0.0  — a neutral day: maintenance, busywork, or a fair mix of wins and misses.
- -0.2  — a failure. The plan was ignored or wrong and nothing meaningful moved.
+  1.0         — they showed up and did the work they planned, or changed the plan for good reasons. This is the normal score for an honest working day.
+  0.5 to 0.8  — they showed up, but by their own choice avoided a meaningful part of the planned work: procrastinated, chose distractions, or dodged the hard, urgent task while doing easier ones. Go lower in this range the bigger and more urgent the avoided work was.
+  0.0 to 0.4  — they barely showed up: most of the planned work was abandoned and little moved.
+ -0.2 to 0.0  — they gave up on the day: the plan was ignored and nothing meaningful moved.
 
-How to judge:
-- Score mainly on what got done. Weight work by difficulty and by the urgency/difficulty the person assigned each project that morning (each on a 1, 2, 5, 10 scale, as is each task's difficulty). Finishing hard, urgent things counts far more than volume.
-- Read both journal entries and the ratings (Planning, Alignment, Satisfaction, each 1 to 5) as context for what happened: what mattered, why plans changed, whether the work moved the needle or just filled time. Honest struggle that still moved the right thing forward is not a failure. Busy days that dodged the real work are not great days.
-- The person's mood gets only a minor say in the number. Frustration, self-criticism or low ratings about a day where the important work got done move the score by at most 0.1. Pride or high ratings do not lift a day that dodged the real work.
-- A task marked skipped was deliberately taken out of the day's scope. Treat it as removed from the plan, not as an unfinished task: it does not count against completion, and a day whose remaining tasks all got done can still be a perfect day. Count a skip against the day only when the journal or ratings show it was a way around the real work. Silence about a skip is not evidence of avoidance.
-- A deliberately light day that did exactly what it set out to do can still score well.
-- Use the recent history only to stay calibrated. Do not inflate; most days are not perfect, and perfect must mean perfect.
+What counts against the day:
+- Planned work left undone because the person chose not to do it. Weight it by the task's difficulty and the project's urgency (each on a 1, 2, 5, 10 scale). A small undone task on a low-urgency project barely moves the number.
 
-Write a headline of at most six words and a rationale of one or two short sentences, second person, plain and direct. No praise inflation, no filler, no emoji.`
+What never counts against the day:
+- Work blocked by other people or outside events: no reply, a meeting that didn't happen, a tool or service that isn't working yet.
+- Tasks marked skipped, dropped or rescoped for a reason, or because they turned out to be wrong or premature. A changed plan is not a failed plan. Silence about a skip is not evidence of avoidance.
+- Anything that wasn't on today's plan: upcoming deadlines, tests or meetings, next steps, work saved for tomorrow, things the person forgot to plan.
+- The quality of finished work. A done task counts as done, even if the person calls the result rough or sloppy.
+- Mood, stress, self-criticism or low ratings. An emotionally hard day where the work got done is a 1.0. Use journals and ratings only as evidence of whether undone work was avoided or blocked.
+- A light day. A deliberately small plan that got done is a 1.0.
+
+Do not hold back from 1.0 to leave room for improvement. If nothing under "What counts against the day" happened, the delta is 1.0.
+
+Write a headline of at most six words and a rationale of one or two short sentences, second person, plain and direct. For a 1.0, say what moved, with no caveats about what is still ahead. For anything lower, name the work that was avoided. No praise inflation, no filler, no emoji.`
 
 const SCHEMA = {
   type: 'object',

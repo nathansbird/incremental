@@ -10,16 +10,11 @@ import { longDate } from '../lib/date'
 import { projectById, tasksFor, useStore } from '../lib/store'
 import { pct } from '../lib/text'
 
-function buildRequest(data: Data, date: string): ScoreRequest {
+export function buildRequest(data: Data, date: string): ScoreRequest {
   const day = data.days[date]
-  const recent = indexSeries(data.days)
-    .filter((p) => p.date < date)
-    .slice(-10)
-    .map(({ date, delta }) => ({ date, delta }))
   return {
     date,
     model: data.settings.model,
-    recent,
     projects: day.order
       .filter((id) => projectById(data, id))
       .map((id) => {
